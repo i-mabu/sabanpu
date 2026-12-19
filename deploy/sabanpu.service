@@ -1,0 +1,25 @@
+# ------------------
+# systemd ユニットのテンプレート
+# User と WorkingDirectory を環境に合わせて調整し、
+# /etc/systemd/system/sabanpu.service へコピーしてから:
+#   systemctl daemon-reload && systemctl enable --now sabanpu
+# 事前に WorkingDirectory で venv を作り、pip install . しておくこと。
+# ------------------
+[Unit]
+Description=Sabanpu Discord bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=discord-bot
+WorkingDirectory=/opt/sabanpu
+EnvironmentFile=/opt/sabanpu/.env
+ExecStart=/opt/sabanpu/.venv/bin/sabanpu
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target
