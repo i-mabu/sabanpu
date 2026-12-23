@@ -1,14 +1,10 @@
 """
-------------------
-掲示板 Bot の成功メッセージ検知
-------------------
+🤖 掲示板 Bot の成功メッセージ検知
 Bot ID と成功表現の両方が合うときだけ記録します。
 自動 bump は行いません。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import re
@@ -17,26 +13,18 @@ from collections.abc import Iterable
 from .domain import ServiceDefinition
 
 
-# ------------------
-# テキストの正規化
-# ------------------
+# 📌 テキストの正規化
 def normalize_text(text: str) -> str:
     """
-    ------------------
-    大文字小文字と空白の揺れを吸収する
-    ------------------
+    📌 大文字小文字と空白の揺れを吸収する
     """
     return re.sub(r"\s+", "", text).lower()
 
 
-# ------------------
-# 埋め込み文字列の抽出
-# ------------------
+# 📌 埋め込み文字列の抽出
 def extract_message_text(content: str, embeds: Iterable[object]) -> str:
     """
-    ------------------
-    本文と埋め込みの主要部を連結する
-    ------------------
+    📌 本文と埋め込みの主要部を連結する
     """
     parts = [content or ""]
     for embed in embeds:
@@ -62,18 +50,14 @@ def extract_message_text(content: str, embeds: Iterable[object]) -> str:
     return "\n".join(parts)
 
 
-# ------------------
-# 成功判定
-# ------------------
+# 📌 成功判定
 def is_success_message(
     service: ServiceDefinition,
     text: str,
     command_name: str | None = None,
 ) -> bool:
     """
-    ------------------
-    失敗表現を先に除き、成功表現を確認する
-    ------------------
+    🧪 失敗表現を先に除き、成功表現を確認する
     """
     normalized = normalize_text(text)
     if not normalized:

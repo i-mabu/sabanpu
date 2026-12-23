@@ -1,13 +1,9 @@
 """
-------------------
-ドメイン定義と時刻まわりの純粋関数
-------------------
+🧩 ドメイン定義と時刻まわりの純粋関数
 Discord に依存しない型と判定だけを置きます。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import re
@@ -16,15 +12,11 @@ from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
-# ------------------
-# 掲示板サービスの定義
-# ------------------
+# 🧩 掲示板サービスの定義
 @dataclass(frozen=True)
 class ServiceDefinition:
     """
-    ------------------
-    bump / up 先の掲示板1件
-    ------------------
+    📌 bump / up 先の掲示板1件
     """
 
     key: str
@@ -41,19 +33,15 @@ class ServiceDefinition:
     @property
     def command_mention(self) -> str:
         """
-        ------------------
-        クリックで入力欄に入るコマンドリンク
+        🤖 クリックで入力欄に入るコマンドリンク
         ID が無ければ通常の表示にする
-        ------------------
         """
         if self.command_id and self.command_names:
             return f"</{self.command_names[0]}:{self.command_id}>"
         return f"`{self.command_label}`"
 
 
-# ------------------
-# 共通の失敗表現
-# ------------------
+# ⚠️ 共通の失敗表現
 COMMON_FAILURE_PHRASES = (
     "クールダウン",
     "クールタイム",
@@ -67,9 +55,7 @@ COMMON_FAILURE_PHRASES = (
     "cooldown",
 )
 
-# ------------------
-# 組み込みサービス
-# ------------------
+# 📌 組み込みサービス
 BUILTIN_SERVICES: dict[str, ServiceDefinition] = {
     "disboard": ServiceDefinition(
         key="disboard",
@@ -142,21 +128,15 @@ BUILTIN_SERVICES: dict[str, ServiceDefinition] = {
     ),
 }
 
-# ------------------
-# サービスキーの形式
-# ------------------
+# 📌 サービスキーの形式
 SERVICE_KEY = re.compile(r"^[a-z0-9][a-z0-9_-]{1,31}$")
 
 
-# ------------------
-# ギルド設定
-# ------------------
+# ⚙️ ギルド設定
 @dataclass
 class GuildSettings:
     """
-    ------------------
-    サーバーごとの設定
-    ------------------
+    ⚙️ サーバーごとの設定
     """
 
     guild_id: int
@@ -184,15 +164,11 @@ class GuildSettings:
     last_weekly_report_key: str | None = None
 
 
-# ------------------
-# bump 状態
-# ------------------
+# 🔄 bump 状態
 @dataclass
 class BumpState:
     """
-    ------------------
-    サービスごとの次回可能時刻
-    ------------------
+    📌 サービスごとの次回可能時刻
     """
 
     guild_id: int
@@ -204,15 +180,11 @@ class BumpState:
     snoozed_until: datetime | None = None
 
 
-# ------------------
-# 活動レポート
-# ------------------
+# 📌 活動レポート
 @dataclass
 class ActivityReport:
     """
-    ------------------
-    期間集計の結果
-    ------------------
+    📌 期間集計の結果
     """
 
     start_date: str
@@ -229,14 +201,10 @@ class ActivityReport:
     daily_message_counts: tuple[tuple[str, int], ...] = ()
 
 
-# ------------------
-# タイムゾーン取得
-# ------------------
+# 📌 タイムゾーン取得
 def get_timezone(name: str) -> ZoneInfo:
     """
-    ------------------
-    不正な名前では東京へ倒す
-    ------------------
+    📌 不正な名前では東京へ倒す
     """
     try:
         return ZoneInfo(name)
@@ -244,14 +212,10 @@ def get_timezone(name: str) -> ZoneInfo:
         return ZoneInfo("Asia/Tokyo")
 
 
-# ------------------
-# タイムゾーン検証
-# ------------------
+# 🧪 タイムゾーン検証
 def is_valid_timezone(name: str) -> bool:
     """
-    ------------------
-    IANA タイムゾーン名として読めるか
-    ------------------
+    📌 IANA タイムゾーン名として読めるか
     """
     try:
         ZoneInfo(name)
@@ -260,14 +224,10 @@ def is_valid_timezone(name: str) -> bool:
     return True
 
 
-# ------------------
-# 時刻文字列の解析
-# ------------------
+# 📌 時刻文字列の解析
 def parse_clock(value: str) -> time:
     """
-    ------------------
-    HH:MM を時刻へ変換する
-    ------------------
+    🔧 HH:MM を時刻へ変換する
     """
     match = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", value.strip())
     if not match:
@@ -275,14 +235,10 @@ def parse_clock(value: str) -> time:
     return time(int(match.group(1)), int(match.group(2)))
 
 
-# ------------------
-# 静かな時間帯の判定
-# ------------------
+# 🕐 静かな時間帯の判定
 def is_quiet_time(local_now: datetime, start: str | None, end: str | None) -> bool:
     """
-    ------------------
-    日付をまたぐ指定にも対応する
-    ------------------
+    📌 日付をまたぐ指定にも対応する
     """
     if not start or not end or start == end:
         return False
@@ -294,14 +250,10 @@ def is_quiet_time(local_now: datetime, start: str | None, end: str | None) -> bo
     return current >= start_time or current < end_time
 
 
-# ------------------
-# 残り時間の表示
-# ------------------
+# 🎨 残り時間の表示
 def format_duration(delta: timedelta) -> str:
     """
-    ------------------
-    日本語の短い残り時間にする
-    ------------------
+    🕐 日本語の短い残り時間にする
     """
     seconds = max(0, int(delta.total_seconds()))
     if seconds < 60:
@@ -315,28 +267,20 @@ def format_duration(delta: timedelta) -> str:
     return f"あと{hours}時間{rest}分"
 
 
-# ------------------
-# Discord 時刻表示
-# ------------------
+# 🤖 Discord 時刻表示
 def discord_timestamp(value: datetime, style: str = "R") -> str:
     """
-    ------------------
-    Discord の相対・絶対時刻記法にする
-    ------------------
+    🤖 Discord の相対・絶対時刻記法にする
     """
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
     return f"<t:{int(value.timestamp())}:{style}>"
 
 
-# ------------------
-# ISO 時刻の解析
-# ------------------
+# 📌 ISO 時刻の解析
 def parse_iso(value: str | None) -> datetime | None:
     """
-    ------------------
-    DB の ISO 文字列を UTC 日時へ戻す
-    ------------------
+    🗄️ DB の ISO 文字列を UTC 日時へ戻す
     """
     if not value:
         return None
@@ -346,14 +290,10 @@ def parse_iso(value: str | None) -> datetime | None:
     return parsed.astimezone(timezone.utc)
 
 
-# ------------------
-# ISO 時刻の整形
-# ------------------
+# 📌 ISO 時刻の整形
 def format_iso(value: datetime) -> str:
     """
-    ------------------
-    UTC の ISO 文字列にする
-    ------------------
+    📌 UTC の ISO 文字列にする
     """
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)

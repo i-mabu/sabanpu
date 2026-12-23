@@ -1,13 +1,9 @@
 """
-------------------
-Discord 埋め込みの組み立て
-------------------
+🤖 Discord 埋め込みの組み立て
 表示文言をここへ寄せ、コマンド側を薄く保ちます。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -26,9 +22,7 @@ from .domain import (
 from .topics import Topic
 
 
-# ------------------
-# 色
-# ------------------
+# 📌 色
 COLOR_MAIN = discord.Color.from_rgb(64, 156, 255)
 COLOR_READY = discord.Color.from_rgb(87, 242, 135)
 COLOR_WAIT = discord.Color.from_rgb(254, 231, 92)
@@ -36,18 +30,14 @@ COLOR_ERROR = discord.Color.from_rgb(237, 66, 69)
 COLOR_TOPIC = discord.Color.from_rgb(235, 69, 158)
 
 
-# ------------------
-# 基本埋め込み
-# ------------------
+# 📌 基本埋め込み
 def build_embed(
     title: str,
     description: str,
     color: discord.Color = COLOR_MAIN,
 ) -> discord.Embed:
     """
-    ------------------
-    フッター付きの埋め込みを作る
-    ------------------
+    📌 フッター付きの埋め込みを作る
     """
     embed = discord.Embed(
         title=title, description=description, color=color
@@ -56,14 +46,10 @@ def build_embed(
     return embed
 
 
-# ------------------
-# ヘルプ
-# ------------------
+# 📌 ヘルプ
 def help_embed() -> discord.Embed:
     """
-    ------------------
-    主要コマンドと安全方針を示す
-    ------------------
+    🤖 主要コマンドと安全方針を示す
     """
     embed = build_embed(
         f"🐟 {BOT_NAME}",
@@ -95,9 +81,7 @@ def help_embed() -> discord.Embed:
     return embed
 
 
-# ------------------
-# 状態表示
-# ------------------
+# 🎨 状態表示
 def status_embed(
     settings: GuildSettings,
     services: list[ServiceDefinition],
@@ -106,9 +90,7 @@ def status_embed(
     now: datetime | None = None,
 ) -> discord.Embed:
     """
-    ------------------
-    掲示板ごとの次回可能時刻を示す
-    ------------------
+    📌 掲示板ごとの次回可能時刻を示す
     """
     current = now or datetime.now(timezone.utc)
     lines: list[str] = []
@@ -156,17 +138,13 @@ def status_embed(
     return embed
 
 
-# ------------------
-# リマインダー
-# ------------------
+# 📌 リマインダー
 def reminder_embed(
     services: ServiceDefinition | list[ServiceDefinition],
 ) -> discord.Embed:
     """
-    ------------------
-    次回可能時刻が来たことを知らせる
+    📌 次回可能時刻が来たことを知らせる
     複数サービスは1通にまとめる
-    ------------------
     """
     items = [services] if isinstance(services, ServiceDefinition) else services
     if len(items) == 1:
@@ -189,16 +167,12 @@ def reminder_embed(
     )
 
 
-# ------------------
-# お礼
-# ------------------
+# 📌 お礼
 def thank_you_embed(
     service: ServiceDefinition, state: BumpState
 ) -> discord.Embed:
     """
-    ------------------
-    報酬ではなく、次回時刻だけを添えて感謝する
-    ------------------
+    📌 報酬ではなく、次回時刻だけを添えて感謝する
     """
     next_text = (
         discord_timestamp(state.next_at, "R")
@@ -212,14 +186,10 @@ def thank_you_embed(
     )
 
 
-# ------------------
-# 話題
-# ------------------
+# 📌 話題
 def topic_embed(topic: Topic) -> discord.Embed:
     """
-    ------------------
-    会話のきっかけを表示する
-    ------------------
+    🎨 会話のきっかけを表示する
     """
     embed = build_embed(
         "💬 今日の話題",
@@ -231,14 +201,10 @@ def topic_embed(topic: Topic) -> discord.Embed:
     return embed
 
 
-# ------------------
-# 増減表示
-# ------------------
+# 🎨 増減表示
 def _delta_text(current: int, previous: int) -> str:
     """
-    ------------------
-    前期間との差を短く示す
-    ------------------
+    📌 前期間との差を短く示す
     """
     if previous == 0:
         return "前期間の記録なし"
@@ -248,9 +214,7 @@ def _delta_text(current: int, previous: int) -> str:
     return f"前期間比 {sign}{diff}（{sign}{percent}%）"
 
 
-# ------------------
-# 活動レポート
-# ------------------
+# 📌 活動レポート
 def report_embed(
     guild_name: str,
     current: ActivityReport,
@@ -258,9 +222,7 @@ def report_embed(
     top_channel_name: str | None = None,
 ) -> discord.Embed:
     """
-    ------------------
-    個人を競わせず、全体の流れだけを示す
-    ------------------
+    📌 個人を競わせず、全体の流れだけを示す
     """
     embed = build_embed(
         f"📈 {guild_name} の活動レポート",
@@ -338,14 +300,10 @@ def report_embed(
     return embed
 
 
-# ------------------
-# プライバシー説明
-# ------------------
+# 📌 プライバシー説明
 def privacy_embed() -> discord.Embed:
     """
-    ------------------
-    保存範囲と削除方法を説明する
-    ------------------
+    📁 保存範囲と削除方法を説明する
     """
     embed = build_embed(
         "🔒 保存する情報",

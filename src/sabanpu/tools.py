@@ -1,13 +1,9 @@
 """
-------------------
-スラッシュコマンド同期ツール
-------------------
+🤖 スラッシュコマンド同期ツール
 ゲートウェイへログインせず、REST API で全置換同期します。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import json
@@ -22,54 +18,36 @@ from .context import BotContext
 from .store import SabanpuStore
 
 
-# ------------------
-# API の起点
-# ------------------
+# 🌐 API の起点
 API_BASE = "https://discord.com/api/v10"
 
 
-# ------------------
-# REST エラー
-# ------------------
+# ⚠️ REST エラー
 class RestError(Exception):
     """
-    ------------------
-    REST 呼び出しの失敗
-    ------------------
+    ⚠️ REST 呼び出しの失敗
     """
 
 
-# ------------------
-# REST クライアント
-# ------------------
+# 📌 REST クライアント
 class RestClient:
     """
-    ------------------
-    トークン付きで GET / PUT する
-    ------------------
+    🔐 トークン付きで GET / PUT する
     """
 
-    # ------------------
-    # 初期化
-    # ------------------
+    # 🚀 初期化
     def __init__(self, token: str) -> None:
         """
-        ------------------
-        トークンを保持する
-        ------------------
+        🔐 トークンを保持する
         """
         self._token = token
 
-    # ------------------
-    # 呼び出し本体
-    # ------------------
+    # 📌 呼び出し本体
     def _request(
         self, method: str, route: str, body: object = None
     ) -> object:
         """
-        ------------------
-        JSON で送受信する
-        ------------------
+        📌 JSON で送受信する
         """
         data = None
         headers = {
@@ -96,37 +74,25 @@ class RestClient:
             return None
         return json.loads(raw.decode("utf-8"))
 
-    # ------------------
-    # 取得
-    # ------------------
+    # 📌 取得
     def get(self, route: str) -> object:
         """
-        ------------------
-        GET する
-        ------------------
+        📌 GET する
         """
         return self._request("GET", route)
 
-    # ------------------
-    # 全置換
-    # ------------------
+    # 📌 全置換
     def put(self, route: str, body: object) -> object:
         """
-        ------------------
-        PUT で全置換する
-        ------------------
+        📌 PUT で全置換する
         """
         return self._request("PUT", route, body)
 
 
-# ------------------
-# 同期先ルート
-# ------------------
+# 🧭 同期先ルート
 def _routes(config: AppConfig) -> list[str]:
     """
-    ------------------
-    ギルド指定があればギルド、無ければグローバル
-    ------------------
+    📌 ギルド指定があればギルド、無ければグローバル
     """
     if config.discord_guild_ids:
         return [
@@ -137,14 +103,10 @@ def _routes(config: AppConfig) -> list[str]:
     return [f"/applications/{config.discord_application_id}/commands"]
 
 
-# ------------------
-# 同期処理
-# ------------------
+# 🔧 同期処理
 def sync_commands(rest: RestClient, config: AppConfig) -> int:
     """
-    ------------------
-    現在の一覧と望む一式を比べて上書き同期する
-    ------------------
+    📌 現在の一覧と望む一式を比べて上書き同期する
     """
     with tempfile.TemporaryDirectory() as temporary:
         store = SabanpuStore(temporary)
@@ -180,14 +142,10 @@ def sync_commands(rest: RestClient, config: AppConfig) -> int:
     return 0
 
 
-# ------------------
-# 入口
-# ------------------
+# 📌 入口
 def main() -> int:
     """
-    ------------------
-    設定を確認して同期する
-    ------------------
+    ⚙️ 設定を確認して同期する
     """
     try:
         config = get_config()
@@ -205,8 +163,6 @@ def main() -> int:
         return 1
 
 
-# ------------------
-# 直接実行
-# ------------------
+# 📌 直接実行
 if __name__ == "__main__":
     raise SystemExit(main())

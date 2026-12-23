@@ -1,12 +1,8 @@
 """
-------------------
-SQLite ストアのテスト
-------------------
+🧪 SQLite ストアのテスト
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import tempfile
@@ -17,49 +13,33 @@ from sabanpu.domain import BUILTIN_SERVICES
 from sabanpu.store import SabanpuStore
 
 
-# ------------------
-# ストアテスト
-# ------------------
+# 🧪 ストアテスト
 class StoreTest(unittest.TestCase):
     """
-    ------------------
-    設定、bump、活動集計
-    ------------------
+    ⚙️ 設定、bump、活動集計
     """
 
-    # ------------------
-    # 前準備
-    # ------------------
+    # 📌 前準備
     def setUp(self) -> None:
         """
-        ------------------
-        一時 DB を用意する
-        ------------------
+        🗄️ 一時 DB を用意する
         """
         self.temporary = tempfile.TemporaryDirectory()
         self.store = SabanpuStore(self.temporary.name)
         self.guild_id = 123456789012345678
 
-    # ------------------
-    # 後片付け
-    # ------------------
+    # 🧹 後片付け
     def tearDown(self) -> None:
         """
-        ------------------
-        DB と一時ディレクトリを閉じる
-        ------------------
+        📁 DB と一時ディレクトリを閉じる
         """
         self.store.close()
         self.temporary.cleanup()
 
-    # ------------------
-    # bump 記録と重複防止
-    # ------------------
+    # 📝 bump 記録と重複防止
     def test_record_bump_and_deduplicate(self) -> None:
         """
-        ------------------
-        同じ成功メッセージは一度だけ記録する
-        ------------------
+        📨 同じ成功メッセージは一度だけ記録する
         """
         service = BUILTIN_SERVICES["disboard"]
         bumped_at = datetime(2026, 12, 15, 0, 0, tzinfo=timezone.utc)
@@ -82,14 +62,10 @@ class StoreTest(unittest.TestCase):
             1,
         )
 
-    # ------------------
-    # リマインダー期限
-    # ------------------
+    # 🕐 リマインダー期限
     def test_due_reminder_and_snooze(self) -> None:
         """
-        ------------------
-        期限到来と先送りを判定する
-        ------------------
+        🕐 期限到来と先送りを判定する
         """
         self.store.update_settings(
             self.guild_id, notification_channel_id=222
@@ -114,14 +90,10 @@ class StoreTest(unittest.TestCase):
             1,
         )
 
-    # ------------------
-    # 再通知の間隔拡大
-    # ------------------
+    # 📨 再通知の間隔拡大
     def test_reminder_backoff(self) -> None:
         """
-        ------------------
-        再通知は回数に応じて間隔が広がる
-        ------------------
+        📨 再通知は回数に応じて間隔が広がる
         """
         self.store.update_settings(
             self.guild_id, notification_channel_id=222
@@ -133,7 +105,7 @@ class StoreTest(unittest.TestCase):
         self.store.mark_reminder_sent(
             self.guild_id, service.key, due_at
         )
-        # 1回目の再通知は60分後
+        # 📨 1回目の再通知は60分後
         self.assertEqual(
             len(self.store.due_reminders(due_at + timedelta(minutes=59))),
             0,
@@ -145,7 +117,7 @@ class StoreTest(unittest.TestCase):
         self.store.mark_reminder_sent(
             self.guild_id, service.key, due_at + timedelta(minutes=60)
         )
-        # 2回目の再通知は120分後まで出ない
+        # 📨 2回目の再通知は120分後まで出ない
         self.assertEqual(
             len(
                 self.store.due_reminders(
@@ -163,14 +135,10 @@ class StoreTest(unittest.TestCase):
             1,
         )
 
-    # ------------------
-    # サービス無効化
-    # ------------------
+    # 📌 サービス無効化
     def test_disable_builtin_service(self) -> None:
         """
-        ------------------
-        組み込みサービスを個別に止められる
-        ------------------
+        📌 組み込みサービスを個別に止められる
         """
         self.store.set_service_enabled(
             self.guild_id, "dissoku", False
@@ -181,14 +149,10 @@ class StoreTest(unittest.TestCase):
         }
         self.assertEqual(keys, {"disboard", "dcafe", "dicoall"})
 
-    # ------------------
-    # ラベルでの取得
-    # ------------------
+    # 📌 ラベルでの取得
     def test_get_service_by_label(self) -> None:
         """
-        ------------------
-        キーだけでなく表示名でも引ける
-        ------------------
+        🎨 キーだけでなく表示名でも引ける
         """
         service = self.store.get_service(self.guild_id, "DISBOARD")
         self.assertIsNotNone(service)
@@ -201,14 +165,10 @@ class StoreTest(unittest.TestCase):
             self.store.resolve_service_key(self.guild_id, "ない")
         )
 
-    # ------------------
-    # 活動集計
-    # ------------------
+    # 📌 活動集計
     def test_activity_report(self) -> None:
         """
-        ------------------
-        件数、人数、時間帯を集計する
-        ------------------
+        🕐 件数、人数、時間帯を集計する
         """
         at = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
         self.store.record_message_activity(
@@ -234,8 +194,6 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(deleted, 1)
 
 
-# ------------------
-# 直接実行
-# ------------------
+# 📌 直接実行
 if __name__ == "__main__":
     unittest.main()

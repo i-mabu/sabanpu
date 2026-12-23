@@ -1,12 +1,8 @@
 """
-------------------
-成功メッセージ検知のテスト
-------------------
+🧪 成功メッセージ検知のテスト
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import unittest
@@ -16,24 +12,16 @@ from sabanpu.detection import extract_message_text, is_success_message
 from sabanpu.domain import BUILTIN_SERVICES
 
 
-# ------------------
-# 検知テスト
-# ------------------
+# 🧪 検知テスト
 class DetectionTest(unittest.TestCase):
     """
-    ------------------
-    成功とクールダウン失敗の切り分け
-    ------------------
+    ⚠️ 成功とクールダウン失敗の切り分け
     """
 
-    # ------------------
-    # DISBOARD 成功
-    # ------------------
+    # 📌 DISBOARD 成功
     def test_disboard_success(self) -> None:
         """
-        ------------------
-        日本語の成功表現を拾う
-        ------------------
+        📌 日本語の成功表現を拾う
         """
         service = BUILTIN_SERVICES["disboard"]
         self.assertTrue(
@@ -44,14 +32,10 @@ class DetectionTest(unittest.TestCase):
             )
         )
 
-    # ------------------
-    # DISBOARD 失敗
-    # ------------------
+    # ⚠️ DISBOARD 失敗
     def test_disboard_cooldown_is_not_success(self) -> None:
         """
-        ------------------
-        待機案内は成功にしない
-        ------------------
+        📌 待機案内は成功にしない
         """
         service = BUILTIN_SERVICES["disboard"]
         self.assertFalse(
@@ -62,14 +46,10 @@ class DetectionTest(unittest.TestCase):
             )
         )
 
-    # ------------------
-    # ディス速成功
-    # ------------------
+    # 📌 ディス速成功
     def test_dissoku_success(self) -> None:
         """
-        ------------------
-        up の成功表現を拾う
-        ------------------
+        📌 up の成功表現を拾う
         """
         service = BUILTIN_SERVICES["dissoku"]
         self.assertTrue(
@@ -78,14 +58,10 @@ class DetectionTest(unittest.TestCase):
             )
         )
 
-    # ------------------
-    # DCafe 成功
-    # ------------------
+    # 📌 DCafe 成功
     def test_dcafe_success(self) -> None:
         """
-        ------------------
-        DCafe の成功表現を拾う
-        ------------------
+        📌 DCafe の成功表現を拾う
         """
         service = BUILTIN_SERVICES["dcafe"]
         self.assertTrue(
@@ -94,14 +70,10 @@ class DetectionTest(unittest.TestCase):
             )
         )
 
-    # ------------------
-    # Dicoall 成功
-    # ------------------
+    # 📌 Dicoall 成功
     def test_dicoall_success(self) -> None:
         """
-        ------------------
-        Dicoall の成功表現を拾う
-        ------------------
+        📌 Dicoall の成功表現を拾う
         """
         service = BUILTIN_SERVICES["dicoall"]
         self.assertTrue(
@@ -112,14 +84,10 @@ class DetectionTest(unittest.TestCase):
             )
         )
 
-    # ------------------
-    # 埋め込み抽出
-    # ------------------
+    # 📌 埋め込み抽出
     def test_extract_embed_text(self) -> None:
         """
-        ------------------
-        埋め込みの主要部を連結する
-        ------------------
+        📌 埋め込みの主要部を連結する
         """
         embed = SimpleNamespace(
             title="Bump",
@@ -133,8 +101,6 @@ class DetectionTest(unittest.TestCase):
         self.assertIn("2時間後", text)
 
 
-# ------------------
-# 直接実行
-# ------------------
+# 📌 直接実行
 if __name__ == "__main__":
     unittest.main()

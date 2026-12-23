@@ -1,13 +1,9 @@
 """
-------------------
-スラッシュコマンド定義
-------------------
+🤖 スラッシュコマンド定義
 /sabanpu 配下に、状態確認・話題・管理設定をまとめます。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import re
@@ -41,50 +37,34 @@ from .embeds import (
 from .topics import TOPIC_CATEGORIES, choose_topic
 
 
-# ------------------
-# テキストチャンネル専用の変換
-# ------------------
+# 🔧 テキストチャンネル専用の変換
 class TextChannelTransformer(app_commands.Transformer):
     """
-    ------------------
-    channel_types をテキストだけに絞る変換
-    ------------------
+    🧩 channel_types をテキストだけに絞る変換
     """
 
-    # ------------------
-    # オプション種別
-    # ------------------
+    # ⚙️ オプション種別
     @property
     def type(self) -> discord.AppCommandOptionType:
         """
-        ------------------
-        チャンネル型として扱う
-        ------------------
+        🧩 チャンネル型として扱う
         """
         return discord.AppCommandOptionType.channel
 
-    # ------------------
-    # 許可するチャンネル種別
-    # ------------------
+    # 📌 許可するチャンネル種別
     @property
     def channel_types(self) -> list[discord.ChannelType]:
         """
-        ------------------
-        テキストチャンネルだけを許可する
-        ------------------
+        📌 テキストチャンネルだけを許可する
         """
         return [discord.ChannelType.text]
 
-    # ------------------
-    # 値の変換
-    # ------------------
+    # 🔧 値の変換
     async def transform(
         self, interaction: discord.Interaction, value: object
     ) -> discord.TextChannel:
         """
-        ------------------
-        AppCommandChannel を実チャンネルへ解決する
-        ------------------
+        📌 AppCommandChannel を実チャンネルへ解決する
         """
         if isinstance(value, discord.TextChannel):
             return value
@@ -105,29 +85,21 @@ class TextChannelTransformer(app_commands.Transformer):
         )
 
 
-# ------------------
-# テキストチャンネルの型
-# ------------------
+# 🧩 テキストチャンネルの型
 TextChannelOption = app_commands.Transform[
     discord.TextChannel, TextChannelTransformer
 ]
 
-# ------------------
-# サーバー管理権限
-# ------------------
+# 🔐 サーバー管理権限
 MANAGE_GUILD = discord.Permissions(manage_guild=True)
 
 
-# ------------------
-# エラー応答
-# ------------------
+# ⚠️ エラー応答
 async def _reply_error(
     interaction: discord.Interaction, message: str
 ) -> None:
     """
-    ------------------
-    実行者だけに見えるエラーにする
-    ------------------
+    ⚠️ 実行者だけに見えるエラーにする
     """
     embed = build_embed("⚠️ 設定できませんでした", message, COLOR_ERROR)
     if interaction.response.is_done():
@@ -138,26 +110,18 @@ async def _reply_error(
         )
 
 
-# ------------------
-# ギルド確認
-# ------------------
+# 🧪 ギルド確認
 def _guild(interaction: discord.Interaction) -> discord.Guild | None:
     """
-    ------------------
-    サーバー内実行かを確認する
-    ------------------
+    🧪 サーバー内実行かを確認する
     """
     return interaction.guild
 
 
-# ------------------
-# 管理者確認
-# ------------------
+# 🧪 管理者確認
 def _is_admin(interaction: discord.Interaction) -> bool:
     """
-    ------------------
-    サーバー管理権限または鯖主かを見る
-    ------------------
+    🔐 サーバー管理権限または鯖主かを見る
     """
     guild = interaction.guild
     user = interaction.user
@@ -169,16 +133,12 @@ def _is_admin(interaction: discord.Interaction) -> bool:
     return bool(permissions and permissions.manage_guild)
 
 
-# ------------------
-# Bot 権限確認
-# ------------------
+# 🔐 Bot 権限確認
 def _channel_problem(
     guild: discord.Guild, channel: discord.TextChannel
 ) -> str | None:
     """
-    ------------------
-    投稿に必要な権限が足りない場合に理由を返す
-    ------------------
+    🔐 投稿に必要な権限が足りない場合に理由を返す
     """
     me = guild.me
     if me is None:
@@ -201,16 +161,12 @@ def _channel_problem(
     return None
 
 
-# ------------------
-# コマンド登録
-# ------------------
+# 🤖 コマンド登録
 def register_commands(
     tree: app_commands.CommandTree, ctx: BotContext
 ) -> None:
     """
-    ------------------
-    /sabanpu グループをツリーへ登録する
-    ------------------
+    📌 /sabanpu グループをツリーへ登録する
     """
     group = app_commands.Group(
         name="sabanpu",
@@ -218,16 +174,12 @@ def register_commands(
         guild_only=True,
     )
 
-    # ------------------
-    # サービス候補
-    # ------------------
+    # 📌 サービス候補
     async def service_autocomplete(
         interaction: discord.Interaction, current: str
     ) -> list[app_commands.Choice[str]]:
         """
-        ------------------
-        有効サービスを候補に出す
-        ------------------
+        📌 有効サービスを候補に出す
         """
         if interaction.guild_id is None:
             return []
@@ -242,16 +194,12 @@ def register_commands(
             or current.lower() in service.label.lower()
         ][:25]
 
-    # ------------------
-    # 全サービス候補
-    # ------------------
+    # 📌 全サービス候補
     async def all_service_autocomplete(
         interaction: discord.Interaction, current: str
     ) -> list[app_commands.Choice[str]]:
         """
-        ------------------
-        無効化中のものも候補に出す
-        ------------------
+        📌 無効化中のものも候補に出す
         """
         if interaction.guild_id is None:
             return []
@@ -268,23 +216,17 @@ def register_commands(
             or current.lower() in service.label.lower()
         ][:25]
 
-    # ------------------
-    # ヘルプ
-    # ------------------
+    # 📌 ヘルプ
     @group.command(name="help", description="使い方を表示します")
     async def help_command(interaction: discord.Interaction) -> None:
         """
-        ------------------
-        /sabanpu help
-        ------------------
+        📌 /sabanpu help
         """
         await interaction.response.send_message(
             embed=help_embed(), ephemeral=True
         )
 
-    # ------------------
-    # 初期設定
-    # ------------------
+    # ⚙️ 初期設定
     @group.command(
         name="setup", description="通知先チャンネルとロールを設定します"
     )
@@ -306,9 +248,7 @@ def register_commands(
         thank_you: bool | None = None,
     ) -> None:
         """
-        ------------------
-        /sabanpu setup
-        ------------------
+        📌 /sabanpu setup
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -376,17 +316,13 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # 状態確認
-    # ------------------
+    # 🧪 状態確認
     @group.command(
         name="status", description="次に bump / up できる時刻を表示します"
     )
     async def status_command(interaction: discord.Interaction) -> None:
         """
-        ------------------
-        /sabanpu status
-        ------------------
+        📌 /sabanpu status
         """
         guild = _guild(interaction)
         if guild is None:
@@ -406,9 +342,7 @@ def register_commands(
             embed=status_embed(settings, services, states, count)
         )
 
-    # ------------------
-    # 手動記録
-    # ------------------
+    # 📝 手動記録
     @group.command(
         name="record", description="bump / up の成功を手動で記録します"
     )
@@ -419,9 +353,7 @@ def register_commands(
         interaction: discord.Interaction, service: str
     ) -> None:
         """
-        ------------------
-        /sabanpu record
-        ------------------
+        📌 /sabanpu record
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -452,9 +384,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # サービス一覧
-    # ------------------
+    # 📌 サービス一覧
     @group.command(
         name="service-list", description="掲示板サービスの一覧を表示します"
     )
@@ -463,9 +393,7 @@ def register_commands(
         interaction: discord.Interaction,
     ) -> None:
         """
-        ------------------
-        /sabanpu service-list
-        ------------------
+        📌 /sabanpu service-list
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -490,9 +418,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # カスタムサービス追加
-    # ------------------
+    # 📌 カスタムサービス追加
     @group.command(
         name="service-add", description="別の掲示板 Bot を追加します"
     )
@@ -517,9 +443,7 @@ def register_commands(
         command_id: str | None = None,
     ) -> None:
         """
-        ------------------
-        /sabanpu service-add
-        ------------------
+        📌 /sabanpu service-add
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -577,9 +501,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # カスタムサービス削除
-    # ------------------
+    # 📌 カスタムサービス削除
     @group.command(
         name="service-remove",
         description="追加した掲示板サービスを削除します",
@@ -591,9 +513,7 @@ def register_commands(
         interaction: discord.Interaction, service: str
     ) -> None:
         """
-        ------------------
-        /sabanpu service-remove
-        ------------------
+        📌 /sabanpu service-remove
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -623,9 +543,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # サービス有効・無効
-    # ------------------
+    # 📌 サービス有効・無効
     @group.command(
         name="service-toggle",
         description="掲示板サービスの通知を切り替えます",
@@ -639,9 +557,7 @@ def register_commands(
         interaction: discord.Interaction, service: str, enabled: bool
     ) -> None:
         """
-        ------------------
-        /sabanpu service-toggle
-        ------------------
+        📌 /sabanpu service-toggle
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -664,9 +580,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # 静かな時間帯
-    # ------------------
+    # 🕐 静かな時間帯
     @group.command(
         name="quiet", description="通知しない時間帯を設定します"
     )
@@ -681,9 +595,7 @@ def register_commands(
         end: str | None = None,
     ) -> None:
         """
-        ------------------
-        /sabanpu quiet
-        ------------------
+        🎨 /sabanpu quiet
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -721,9 +633,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # 再通知設定
-    # ------------------
+    # ⚙️ 再通知設定
     @group.command(
         name="reminder", description="再通知の間隔と上限を設定します"
     )
@@ -738,9 +648,7 @@ def register_commands(
         max_count: app_commands.Range[int, 1, 10],
     ) -> None:
         """
-        ------------------
-        /sabanpu reminder
-        ------------------
+        📌 /sabanpu reminder
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -762,9 +670,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # 話題を出す
-    # ------------------
+    # 📌 話題を出す
     @group.command(
         name="topic", description="会話のきっかけを1つ出します"
     )
@@ -780,9 +686,7 @@ def register_commands(
         category: app_commands.Choice[str] | None = None,
     ) -> None:
         """
-        ------------------
-        /sabanpu topic
-        ------------------
+        📌 /sabanpu topic
         """
         guild = _guild(interaction)
         if guild is None:
@@ -807,9 +711,7 @@ def register_commands(
         ctx.store.record_topic(guild.id, topic.topic_id, now)
         await interaction.response.send_message(embed=topic_embed(topic))
 
-    # ------------------
-    # 毎日の話題設定
-    # ------------------
+    # ⚙️ 毎日の話題設定
     @group.command(
         name="topic-setup", description="毎日の話題投下を設定します"
     )
@@ -827,9 +729,7 @@ def register_commands(
         time_text: str | None = None,
     ) -> None:
         """
-        ------------------
-        /sabanpu topic-setup
-        ------------------
+        📌 /sabanpu topic-setup
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -874,9 +774,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # 歓迎設定
-    # ------------------
+    # ⚙️ 歓迎設定
     @group.command(
         name="welcome-setup", description="歓迎メッセージを設定します"
     )
@@ -893,9 +791,7 @@ def register_commands(
         message: app_commands.Range[str, 1, 1000] | None = None,
     ) -> None:
         """
-        ------------------
-        /sabanpu welcome-setup
-        ------------------
+        📌 /sabanpu welcome-setup
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -952,9 +848,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # 活動集計設定
-    # ------------------
+    # ⚙️ 活動集計設定
     @group.command(
         name="activity", description="活動集計と週次レポートを設定します"
     )
@@ -971,9 +865,7 @@ def register_commands(
         report_time: str | None = None,
     ) -> None:
         """
-        ------------------
-        /sabanpu activity
-        ------------------
+        📌 /sabanpu activity
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -1029,9 +921,7 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # 活動レポート
-    # ------------------
+    # 📌 活動レポート
     @group.command(
         name="report", description="活動レポートを表示します"
     )
@@ -1049,9 +939,7 @@ def register_commands(
         days: app_commands.Choice[int] | None = None,
     ) -> None:
         """
-        ------------------
-        /sabanpu report
-        ------------------
+        📌 /sabanpu report
         """
         guild = _guild(interaction)
         if guild is None or not _is_admin(interaction):
@@ -1091,25 +979,19 @@ def register_commands(
             ephemeral=True,
         )
 
-    # ------------------
-    # プライバシー
-    # ------------------
+    # 📌 プライバシー
     @group.command(
         name="privacy", description="保存する情報を説明します"
     )
     async def privacy_command(interaction: discord.Interaction) -> None:
         """
-        ------------------
-        /sabanpu privacy
-        ------------------
+        📌 /sabanpu privacy
         """
         await interaction.response.send_message(
             embed=privacy_embed(), ephemeral=True
         )
 
-    # ------------------
-    # 自分の集計削除
-    # ------------------
+    # 📌 自分の集計削除
     @group.command(
         name="forget-me", description="自分の活動集計を削除します"
     )
@@ -1117,9 +999,7 @@ def register_commands(
         interaction: discord.Interaction,
     ) -> None:
         """
-        ------------------
-        /sabanpu forget-me
-        ------------------
+        📌 /sabanpu forget-me
         """
         guild = _guild(interaction)
         if guild is None:
@@ -1142,14 +1022,10 @@ def register_commands(
     tree.add_command(group)
 
 
-# ------------------
-# コマンドペイロード
-# ------------------
+# 🤖 コマンドペイロード
 def command_payloads(ctx: BotContext) -> list[dict[str, object]]:
     """
-    ------------------
-    同期ツール用の JSON 化可能な定義を返す
-    ------------------
+    🧩 同期ツール用の JSON 化可能な定義を返す
     """
     client = discord.Client(intents=discord.Intents.none())
     tree = app_commands.CommandTree(client)

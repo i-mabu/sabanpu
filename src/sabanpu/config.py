@@ -1,14 +1,10 @@
 """
-------------------
-環境変数の解析と検証
-------------------
+⚙️ 環境変数の解析と検証
 アプリケーション設定として環境変数を読むのはこのモジュールだけです。
 特権インテントは明示的な opt-in で、既定では無効です。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import os
@@ -18,15 +14,11 @@ from pathlib import Path
 from typing import Mapping
 
 
-# ------------------
-# 設定値の型
-# ------------------
+# ⚙️ 設定値の型
 @dataclass(frozen=True)
 class AppConfig:
     """
-    ------------------
-    アプリケーション設定
-    ------------------
+    ⚙️ アプリケーション設定
     """
 
     discord_token: str
@@ -39,20 +31,14 @@ class AppConfig:
     sync_commands_on_start: bool
 
 
-# ------------------
-# 設定エラー
-# ------------------
+# ⚙️ 設定エラー
 class ConfigError(Exception):
     """
-    ------------------
-    設定の不備を表す例外
-    ------------------
+    ⚙️ 設定の不備を表す例外
     """
 
 
-# ------------------
-# 既知の環境変数
-# ------------------
+# ⚙️ 既知の環境変数
 KNOWN_KEYS = frozenset(
     {
         "DISCORD_TOKEN",
@@ -66,9 +52,7 @@ KNOWN_KEYS = frozenset(
     }
 )
 
-# ------------------
-# タイプミス検出の対象プレフィックス
-# ------------------
+# 📌 タイプミス検出の対象プレフィックス
 WATCHED_PREFIXES = (
     "DISCORD_",
     "DATA_",
@@ -77,20 +61,14 @@ WATCHED_PREFIXES = (
     "SYNC_",
 )
 
-# ------------------
-# Discord の ID 形式
-# ------------------
+# 🤖 Discord の ID 形式
 SNOWFLAKE = re.compile(r"^\d{17,20}$")
 
 
-# ------------------
-# .env の読み込み
-# ------------------
+# 📁 .env の読み込み
 def load_dotenv(path: str | Path = ".env") -> dict[str, str]:
     """
-    ------------------
-    .env を読む。既存の環境変数は上書きしない
-    ------------------
+    ⚙️ .env を読む。既存の環境変数は上書きしない
     """
     values: dict[str, str] = {}
     dotenv_path = Path(path)
@@ -114,14 +92,10 @@ def load_dotenv(path: str | Path = ".env") -> dict[str, str]:
     return values
 
 
-# ------------------
-# 真偽値の解析
-# ------------------
+# 📌 真偽値の解析
 def _parse_bool(env: Mapping[str, str], key: str, fallback: bool) -> bool:
     """
-    ------------------
-    真偽値として読む
-    ------------------
+    📌 真偽値として読む
     """
     raw = env.get(key, "").strip().lower()
     if raw == "":
@@ -135,14 +109,10 @@ def _parse_bool(env: Mapping[str, str], key: str, fallback: bool) -> bool:
     )
 
 
-# ------------------
-# ID の解析
-# ------------------
+# 📌 ID の解析
 def _parse_snowflake(env: Mapping[str, str], key: str) -> str:
     """
-    ------------------
-    Discord の ID として読む
-    ------------------
+    🤖 Discord の ID として読む
     """
     raw = env.get(key, "").strip()
     if raw and not SNOWFLAKE.match(raw):
@@ -150,14 +120,10 @@ def _parse_snowflake(env: Mapping[str, str], key: str) -> str:
     return raw
 
 
-# ------------------
-# 設定全体の解析
-# ------------------
+# ⚙️ 設定全体の解析
 def parse_config(env: Mapping[str, str]) -> AppConfig:
     """
-    ------------------
-    環境変数から設定を組み立てる
-    ------------------
+    ⚙️ 環境変数から設定を組み立てる
     """
     unknown = sorted(
         key
@@ -211,20 +177,14 @@ def parse_config(env: Mapping[str, str]) -> AppConfig:
     )
 
 
-# ------------------
-# プロセス共通の設定
-# ------------------
+# ⚙️ プロセス共通の設定
 _cached: AppConfig | None = None
 
 
-# ------------------
-# 設定の取得
-# ------------------
+# ⚙️ 設定の取得
 def get_config() -> AppConfig:
     """
-    ------------------
-    .env とプロセス環境から一度だけ解析して返す
-    ------------------
+    📌 .env とプロセス環境から一度だけ解析して返す
     """
     global _cached
     if _cached is None:
@@ -234,14 +194,10 @@ def get_config() -> AppConfig:
     return _cached
 
 
-# ------------------
-# 必須値の確認
-# ------------------
+# 🧪 必須値の確認
 def require_config(config: AppConfig, keys: tuple[str, ...]) -> None:
     """
-    ------------------
-    必須値が無ければ分かりやすく失敗させる
-    ------------------
+    ⚠️ 必須値が無ければ分かりやすく失敗させる
     """
     names = {
         "discord_token": "DISCORD_TOKEN",

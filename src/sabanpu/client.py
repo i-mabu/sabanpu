@@ -1,14 +1,10 @@
 """
-------------------
-クライアントの組み立てと起動
-------------------
+🚀 クライアントの組み立てと起動
 設定 → ストア → クライアント → ハンドラ の順に組み立てます。
 コマンド同期は明示ツールが既定で、起動時同期は opt-in です。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import asyncio
@@ -29,14 +25,10 @@ from .scheduler import scheduler_loop
 from .store import SabanpuStore
 
 
-# ------------------
-# インテントの組み立て
-# ------------------
+# 📌 インテントの組み立て
 def build_intents(config: AppConfig) -> discord.Intents:
     """
-    ------------------
-    特権インテントは opt-in のときだけ有効にする
-    ------------------
+    📌 特権インテントは opt-in のときだけ有効にする
     """
     intents = discord.Intents.none()
     intents.guilds = True
@@ -59,24 +51,16 @@ def build_intents(config: AppConfig) -> discord.Intents:
     return intents
 
 
-# ------------------
-# クライアント本体
-# ------------------
+# 📌 クライアント本体
 class SabanpuClient(discord.Client):
     """
-    ------------------
-    イベントを各処理へ振り分けるクライアント
-    ------------------
+    🔧 イベントを各処理へ振り分けるクライアント
     """
 
-    # ------------------
-    # 初期化
-    # ------------------
+    # 🚀 初期化
     def __init__(self, ctx: BotContext) -> None:
         """
-        ------------------
-        ツリーと文脈を用意する
-        ------------------
+        📌 ツリーと文脈を用意する
         """
         super().__init__(intents=build_intents(ctx.config))
         self.ctx = ctx
@@ -87,18 +71,14 @@ class SabanpuClient(discord.Client):
         self._ready_once = False
         self._scheduler_task: asyncio.Task[None] | None = None
 
-    # ------------------
-    # コマンドのエラー処理
-    # ------------------
+    # ⚠️ コマンドのエラー処理
     async def _on_tree_error(
         self,
         interaction: discord.Interaction,
         error: app_commands.AppCommandError,
     ) -> None:
         """
-        ------------------
-        失敗をログに残し、実行者へ知らせる
-        ------------------
+        ⚠️ 失敗をログに残し、実行者へ知らせる
         """
         logger.error("interaction failed", error)
         embed = build_embed(
@@ -118,14 +98,10 @@ class SabanpuClient(discord.Client):
         except discord.HTTPException:
             pass
 
-    # ------------------
-    # 接続完了
-    # ------------------
+    # 🌐 接続完了
     async def on_ready(self) -> None:
         """
-        ------------------
-        初回だけプレゼンスと定期処理を始める
-        ------------------
+        🔧 初回だけプレゼンスと定期処理を始める
         """
         if self._ready_once:
             return
@@ -156,14 +132,10 @@ class SabanpuClient(discord.Client):
             scheduler_loop(self, self.ctx)
         )
 
-    # ------------------
-    # VC セッション初期化
-    # ------------------
+    # 🚀 VC セッション初期化
     def _initialize_voice_sessions(self) -> None:
         """
-        ------------------
-        起動時点で VC にいる人を記録開始にする
-        ------------------
+        🚀 起動時点で VC にいる人を記録開始にする
         """
         now = datetime.now(timezone.utc)
         for guild in self.guilds:
@@ -175,14 +147,10 @@ class SabanpuClient(discord.Client):
                     if not member.bot:
                         self.ctx.voice_sessions[(guild.id, member.id)] = now
 
-    # ------------------
-    # メッセージ受信
-    # ------------------
+    # 📨 メッセージ受信
     async def on_message(self, message: discord.Message) -> None:
         """
-        ------------------
-        掲示板成功の検知と活動集計へ渡す
-        ------------------
+        📌 掲示板成功の検知と活動集計へ渡す
         """
         if message.guild is None:
             return
@@ -200,30 +168,22 @@ class SabanpuClient(discord.Client):
             settings.timezone,
         )
 
-    # ------------------
-    # 編集されたメッセージ
-    # ------------------
+    # 📨 編集されたメッセージ
     async def on_message_edit(
         self, _before: discord.Message, after: discord.Message
     ) -> None:
         """
-        ------------------
-        後から成功文が付く掲示板 Bot に対応する
-        ------------------
+        🤖 後から成功文が付く掲示板 Bot に対応する
         """
         if after.guild is not None and after.author.bot:
             await self._handle_board_message(after)
 
-    # ------------------
-    # 掲示板 Bot のメッセージ処理
-    # ------------------
+    # 🤖 掲示板 Bot のメッセージ処理
     async def _handle_board_message(
         self, message: discord.Message
     ) -> None:
         """
-        ------------------
-        成功表現に合うものだけを記録する
-        ------------------
+        📝 成功表現に合うものだけを記録する
         """
         guild = message.guild
         if guild is None:
@@ -273,14 +233,10 @@ class SabanpuClient(discord.Client):
                     logger.warn("thank-you send failed", error)
             return
 
-    # ------------------
-    # メンバー参加
-    # ------------------
+    # 👤 メンバー参加
     async def on_member_join(self, member: discord.Member) -> None:
         """
-        ------------------
-        参加数と歓迎メッセージを処理する
-        ------------------
+        📨 参加数と歓迎メッセージを処理する
         """
         settings = self.ctx.store.get_settings(member.guild.id)
         if settings is None:
@@ -315,9 +271,7 @@ class SabanpuClient(discord.Client):
         except (discord.Forbidden, discord.HTTPException) as error:
             logger.warn("welcome send failed", error)
 
-    # ------------------
-    # VC 状態変化
-    # ------------------
+    # 🔄 VC 状態変化
     async def on_voice_state_update(
         self,
         member: discord.Member,
@@ -325,9 +279,7 @@ class SabanpuClient(discord.Client):
         after: discord.VoiceState,
     ) -> None:
         """
-        ------------------
-        個人別ではなく全体の VC 分数を集計する
-        ------------------
+        📌 個人別ではなく全体の VC 分数を集計する
         """
         if member.bot:
             return
@@ -347,16 +299,12 @@ class SabanpuClient(discord.Client):
                     member.guild.id, minutes, now, settings.timezone
                 )
 
-    # ------------------
-    # ボタン操作
-    # ------------------
+    # 📌 ボタン操作
     async def on_interaction(
         self, interaction: discord.Interaction
     ) -> None:
         """
-        ------------------
-        リマインダーのボタンだけを自前で処理する
-        ------------------
+        🔧 リマインダーのボタンだけを自前で処理する
         """
         if interaction.type is not discord.InteractionType.component:
             return
@@ -410,9 +358,7 @@ class SabanpuClient(discord.Client):
                 )
             message = "今回は止めました。次に記録されたら再開します。"
         elif action == "done":
-            # ------------------
-            # 検知できなかった分を手動記録として扱う
-            # ------------------
+            # 📝 検知できなかった分を手動記録として扱う
             recorded = []
             for service_key in service_keys:
                 service = self.ctx.store.get_service(
@@ -441,27 +387,19 @@ class SabanpuClient(discord.Client):
             except (discord.Forbidden, discord.HTTPException):
                 pass
 
-    # ------------------
-    # クライアントエラー
-    # ------------------
+    # ⚠️ クライアントエラー
     async def on_error(
         self, event_method: str, /, *args: object, **kwargs: object
     ) -> None:
         """
-        ------------------
-        イベント処理の例外をログに残す
-        ------------------
+        ⚠️ イベント処理の例外をログに残す
         """
         logger.error(f"client error in {event_method}")
 
-    # ------------------
-    # 終了処理
-    # ------------------
+    # 🔧 終了処理
     async def close(self) -> None:
         """
-        ------------------
-        定期処理を止めてから閉じる
-        ------------------
+        🔧 定期処理を止めてから閉じる
         """
         if self._scheduler_task is not None:
             self._scheduler_task.cancel()
@@ -473,14 +411,10 @@ class SabanpuClient(discord.Client):
         await super().close()
 
 
-# ------------------
-# 起動処理
-# ------------------
+# 🔧 起動処理
 async def _run(config: AppConfig) -> int:
     """
-    ------------------
-    ログインして終了まで待つ
-    ------------------
+    🧹 ログインして終了まで待つ
     """
     store = SabanpuStore(config.data_dir)
     ctx = BotContext(config=config, store=store)
@@ -488,14 +422,10 @@ async def _run(config: AppConfig) -> int:
     loop = asyncio.get_running_loop()
     shutting_down = False
 
-    # ------------------
-    # シグナル終了
-    # ------------------
+    # 🧹 シグナル終了
     async def shutdown(signal_name: str) -> None:
         """
-        ------------------
-        接続と DB を閉じる
-        ------------------
+        🗄️ 接続と DB を閉じる
         """
         nonlocal shutting_down
         if shutting_down:
@@ -532,14 +462,10 @@ async def _run(config: AppConfig) -> int:
     return 0
 
 
-# ------------------
-# 入口
-# ------------------
+# 📌 入口
 def main() -> int:
     """
-    ------------------
-    設定を確認して起動する
-    ------------------
+    ⚙️ 設定を確認して起動する
     """
     try:
         config = get_config()

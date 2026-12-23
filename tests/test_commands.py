@@ -1,12 +1,8 @@
 """
-------------------
-コマンド定義のテスト
-------------------
+🧪 コマンド定義のテスト
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import tempfile
@@ -22,24 +18,16 @@ from sabanpu.context import BotContext
 from sabanpu.store import SabanpuStore
 
 
-# ------------------
-# コマンドテスト
-# ------------------
+# 🧪 コマンドテスト
 class CommandTest(unittest.TestCase):
     """
-    ------------------
-    /sabanpu 配下の葉コマンド
-    ------------------
+    🤖 /sabanpu 配下の葉コマンド
     """
 
-    # ------------------
-    # コマンド一覧
-    # ------------------
+    # 🤖 コマンド一覧
     def test_command_payloads(self) -> None:
         """
-        ------------------
-        想定した葉コマンドがそろっている
-        ------------------
+        🤖 想定した葉コマンドがそろっている
         """
         with tempfile.TemporaryDirectory() as temporary:
             store = SabanpuStore(temporary)
@@ -77,24 +65,16 @@ class CommandTest(unittest.TestCase):
         )
 
 
-# ------------------
-# チャンネル変換テスト
-# ------------------
+# 🧪 チャンネル変換テスト
 class TextChannelTransformerTest(unittest.IsolatedAsyncioTestCase):
     """
-    ------------------
-    AppCommandChannel から実チャンネルへの解決
-    ------------------
+    📌 AppCommandChannel から実チャンネルへの解決
     """
 
-    # ------------------
-    # キャッシュから解決
-    # ------------------
+    # ⚡ キャッシュから解決
     async def test_resolves_app_command_channel(self) -> None:
         """
-        ------------------
-        id だけの値でもギルドの実チャンネルを返す
-        ------------------
+        📌 id だけの値でもギルドの実チャンネルを返す
         """
         channel = MagicMock(spec=discord.TextChannel)
         guild = SimpleNamespace(get_channel=lambda channel_id: channel)
@@ -107,8 +87,6 @@ class TextChannelTransformerTest(unittest.IsolatedAsyncioTestCase):
         self.assertIs(resolved, channel)
 
 
-# ------------------
-# 直接実行
-# ------------------
+# 📌 直接実行
 if __name__ == "__main__":
     unittest.main()

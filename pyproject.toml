@@ -1,13 +1,9 @@
-# ------------------
-# プロジェクト定義
-# ------------------
+# 🧩 プロジェクト定義
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
-# ------------------
-# パッケージ情報
-# ------------------
+# 📌 パッケージ情報
 [project]
 name = "sabanpu"
 version = "0.1.0"
@@ -18,15 +14,11 @@ dependencies = [
     "discord.py>=2.4,<3",
 ]
 
-# ------------------
-# コマンドライン入口
-# ------------------
+# 🤖 コマンドライン入口
 [project.scripts]
 sabanpu = "sabanpu.__main__:main"
 sabanpu-sync-commands = "sabanpu.tools:main"
 
-# ------------------
-# パッケージ探索
-# ------------------
+# 📌 パッケージ探索
 [tool.setuptools.packages.find]
 where = ["src"]

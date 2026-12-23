@@ -1,13 +1,9 @@
 """
-------------------
-Bot 全体で共有する文脈
-------------------
+🤖 Bot 全体で共有する文脈
 設定、ストア、実行時の一時状態をまとめます。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -17,15 +13,11 @@ from .config import AppConfig
 from .store import SabanpuStore
 
 
-# ------------------
-# 共有文脈
-# ------------------
+# 📌 共有文脈
 @dataclass
 class BotContext:
     """
-    ------------------
-    コマンドとイベントが共有する状態
-    ------------------
+    🤖 コマンドとイベントが共有する状態
     """
 
     config: AppConfig
@@ -39,15 +31,11 @@ class BotContext:
     )
 
 
-# ------------------
-# 掲示板 Bot の在籍確認
-# ------------------
+# 🧪 掲示板 Bot の在籍確認
 async def present_services(guild, services):
     """
-    ------------------
-    サーバーに入っている掲示板 Bot の分だけ返す
+    🤖 サーバーに入っている掲示板 Bot の分だけ返す
     入っていない掲示板は通知・表示の対象にしない
-    ------------------
     """
     import discord
 

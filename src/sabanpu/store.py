@@ -1,14 +1,10 @@
 """
-------------------
-SQLite ストア
-------------------
+🗄️ SQLite ストア
 設定、bump 状態、話題履歴、活動集計を標準ライブラリだけで保存します。
 メッセージ本文は保存しません。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import sqlite3
@@ -29,9 +25,7 @@ from .domain import (
 )
 
 
-# ------------------
-# 更新を許可する設定列
-# ------------------
+# ⚙️ 更新を許可する設定列
 SETTING_COLUMNS = frozenset(
     {
         "notification_channel_id",
@@ -56,9 +50,7 @@ SETTING_COLUMNS = frozenset(
     }
 )
 
-# ------------------
-# 真偽値として保存する設定列
-# ------------------
+# ⚙️ 真偽値として保存する設定列
 BOOLEAN_SETTING_COLUMNS = frozenset(
     {
         "thank_you_enabled",
@@ -70,24 +62,16 @@ BOOLEAN_SETTING_COLUMNS = frozenset(
 )
 
 
-# ------------------
-# ストア本体
-# ------------------
+# 🔄 ストア本体
 class SabanpuStore:
     """
-    ------------------
-    SQLite への読み書きをまとめる
-    ------------------
+    🗄️ SQLite への読み書きをまとめる
     """
 
-    # ------------------
-    # 初期化
-    # ------------------
+    # 🚀 初期化
     def __init__(self, data_dir: str) -> None:
         """
-        ------------------
-        DB を開き、必要な表を用意する
-        ------------------
+        🗄️ DB を開き、必要な表を用意する
         """
         directory = Path(data_dir)
         directory.mkdir(parents=True, exist_ok=True)
@@ -114,14 +98,10 @@ class SabanpuStore:
                 )
             self._connection.commit()
 
-    # ------------------
-    # 表の作成
-    # ------------------
+    # 📌 表の作成
     def _create_schema(self) -> None:
         """
-        ------------------
-        初回起動時に表と索引を作る
-        ------------------
+        🚀 初回起動時に表と索引を作る
         """
         self._connection.executescript(
             """
@@ -234,27 +214,19 @@ class SabanpuStore:
             """
         )
 
-    # ------------------
-    # 終了
-    # ------------------
+    # 🧹 終了
     def close(self) -> None:
         """
-        ------------------
-        DB 接続を閉じる
-        ------------------
+        🗄️ DB 接続を閉じる
         """
         with self._lock:
             self._connection.close()
 
-    # ------------------
-    # 設定行の変換
-    # ------------------
+    # ⚙️ 設定行の変換
     @staticmethod
     def _settings_from_row(row: sqlite3.Row) -> GuildSettings:
         """
-        ------------------
-        DB 行を設定オブジェクトへ戻す
-        ------------------
+        ⚙️ DB 行を設定オブジェクトへ戻す
         """
         defaults = GuildSettings(guild_id=int(row["guild_id"]))
         return GuildSettings(
@@ -282,14 +254,10 @@ class SabanpuStore:
             last_weekly_report_key=row["last_weekly_report_key"],
         )
 
-    # ------------------
-    # 設定の用意
-    # ------------------
+    # ⚙️ 設定の用意
     def ensure_settings(self, guild_id: int) -> GuildSettings:
         """
-        ------------------
-        無ければ既定値で作って返す
-        ------------------
+        📌 無ければ既定値で作って返す
         """
         now = format_iso(datetime.now(timezone.utc))
         defaults = GuildSettings(guild_id=guild_id)
@@ -307,14 +275,10 @@ class SabanpuStore:
         assert settings is not None
         return settings
 
-    # ------------------
-    # 設定の取得
-    # ------------------
+    # ⚙️ 設定の取得
     def get_settings(self, guild_id: int) -> GuildSettings | None:
         """
-        ------------------
-        保存済み設定だけを返す
-        ------------------
+        ⚙️ 保存済み設定だけを返す
         """
         with self._lock:
             row = self._connection.execute(
@@ -323,14 +287,10 @@ class SabanpuStore:
             ).fetchone()
         return self._settings_from_row(row) if row else None
 
-    # ------------------
-    # 全設定の取得
-    # ------------------
+    # ⚙️ 全設定の取得
     def list_settings(self) -> list[GuildSettings]:
         """
-        ------------------
-        スケジューラ用に全ギルド設定を返す
-        ------------------
+        ⚙️ スケジューラ用に全ギルド設定を返す
         """
         with self._lock:
             rows = self._connection.execute(
@@ -338,16 +298,12 @@ class SabanpuStore:
             ).fetchall()
         return [self._settings_from_row(row) for row in rows]
 
-    # ------------------
-    # 設定の更新
-    # ------------------
+    # ⚙️ 設定の更新
     def update_settings(
         self, guild_id: int, **values: object
     ) -> GuildSettings:
         """
-        ------------------
-        許可列だけを更新する
-        ------------------
+        📌 許可列だけを更新する
         """
         unknown = set(values) - SETTING_COLUMNS
         if unknown:
@@ -379,16 +335,12 @@ class SabanpuStore:
         assert settings is not None
         return settings
 
-    # ------------------
-    # 有効サービス一覧
-    # ------------------
+    # 📌 有効サービス一覧
     def list_services(
         self, guild_id: int, include_disabled: bool = False
     ) -> list[ServiceDefinition]:
         """
-        ------------------
-        組み込みとカスタムを合わせて返す
-        ------------------
+        📌 組み込みとカスタムを合わせて返す
         """
         with self._lock:
             disabled = {
@@ -435,32 +387,24 @@ class SabanpuStore:
             )
         return services
 
-    # ------------------
-    # サービス取得
-    # ------------------
+    # 📌 サービス取得
     def get_service(
         self, guild_id: int, service_key: str
     ) -> ServiceDefinition | None:
         """
-        ------------------
-        有効なサービスだけを返す
-        ------------------
+        📌 有効なサービスだけを返す
         """
         for service in self.list_services(guild_id):
             if service.key == service_key or service.label == service_key:
                 return service
         return None
 
-    # ------------------
-    # サービスキー解決
-    # ------------------
+    # 📌 サービスキー解決
     def resolve_service_key(
         self, guild_id: int, value: str
     ) -> str | None:
         """
-        ------------------
-        キーでも表示名でもキーへそろえる
-        ------------------
+        🎨 キーでも表示名でもキーへそろえる
         """
         for service in self.list_services(
             guild_id, include_disabled=True
@@ -469,14 +413,10 @@ class SabanpuStore:
                 return service.key
         return None
 
-    # ------------------
-    # サービス有効化状態
-    # ------------------
+    # 🔄 サービス有効化状態
     def is_service_enabled(self, guild_id: int, service_key: str) -> bool:
         """
-        ------------------
-        無効化一覧に入っていないかを見る
-        ------------------
+        📌 無効化一覧に入っていないかを見る
         """
         with self._lock:
             row = self._connection.execute(
@@ -486,16 +426,12 @@ class SabanpuStore:
             ).fetchone()
         return row is None
 
-    # ------------------
-    # サービスの有効・無効
-    # ------------------
+    # 📌 サービスの有効・無効
     def set_service_enabled(
         self, guild_id: int, service_key: str, enabled: bool
     ) -> None:
         """
-        ------------------
-        サービスごとの通知を切り替える
-        ------------------
+        📨 サービスごとの通知を切り替える
         """
         with self._lock:
             if enabled:
@@ -512,16 +448,12 @@ class SabanpuStore:
                 )
             self._connection.commit()
 
-    # ------------------
-    # カスタムサービス追加
-    # ------------------
+    # 📌 カスタムサービス追加
     def add_custom_service(
         self, guild_id: int, service: ServiceDefinition
     ) -> None:
         """
-        ------------------
-        管理者が定義した掲示板を追加する
-        ------------------
+        🧩 管理者が定義した掲示板を追加する
         """
         if service.key in BUILTIN_SERVICES:
             raise ValueError("組み込みサービスと同じキーは使えません。")
@@ -553,14 +485,10 @@ class SabanpuStore:
             )
             self._connection.commit()
 
-    # ------------------
-    # カスタムサービス削除
-    # ------------------
+    # 📌 カスタムサービス削除
     def remove_custom_service(self, guild_id: int, service_key: str) -> bool:
         """
-        ------------------
-        カスタム定義と状態を消す
-        ------------------
+        🧩 カスタム定義と状態を消す
         """
         with self._lock:
             cursor = self._connection.execute(
@@ -582,15 +510,11 @@ class SabanpuStore:
             self._connection.commit()
         return bool(cursor.rowcount)
 
-    # ------------------
-    # bump 状態行の変換
-    # ------------------
+    # 🔧 bump 状態行の変換
     @staticmethod
     def _state_from_row(row: sqlite3.Row) -> BumpState:
         """
-        ------------------
-        DB 行を状態オブジェクトへ戻す
-        ------------------
+        🗄️ DB 行を状態オブジェクトへ戻す
         """
         return BumpState(
             guild_id=int(row["guild_id"]),
@@ -602,9 +526,7 @@ class SabanpuStore:
             snoozed_until=parse_iso(row["snoozed_until"]),
         )
 
-    # ------------------
-    # bump の記録
-    # ------------------
+    # 📝 bump の記録
     def record_bump(
         self,
         guild_id: int,
@@ -613,10 +535,8 @@ class SabanpuStore:
         source_message_id: int | None = None,
     ) -> BumpState | None:
         """
-        ------------------
-        成功を記録し、次回可能時刻を更新する
+        📝 成功を記録し、次回可能時刻を更新する
         同じ成功メッセージの再処理では None を返す
-        ------------------
         """
         if bumped_at.tzinfo is None:
             bumped_at = bumped_at.replace(tzinfo=timezone.utc)
@@ -666,16 +586,12 @@ class SabanpuStore:
             self._connection.commit()
         return self.get_bump_state(guild_id, service.key)
 
-    # ------------------
-    # bump 状態の取得
-    # ------------------
+    # 🔄 bump 状態の取得
     def get_bump_state(
         self, guild_id: int, service_key: str
     ) -> BumpState | None:
         """
-        ------------------
-        1サービス分の状態を返す
-        ------------------
+        🔄 1サービス分の状態を返す
         """
         with self._lock:
             row = self._connection.execute(
@@ -685,14 +601,10 @@ class SabanpuStore:
             ).fetchone()
         return self._state_from_row(row) if row else None
 
-    # ------------------
-    # bump 状態一覧
-    # ------------------
+    # 🔄 bump 状態一覧
     def list_bump_states(self, guild_id: int) -> dict[str, BumpState]:
         """
-        ------------------
-        サービスキーで引ける形で返す
-        ------------------
+        📌 サービスキーで引ける形で返す
         """
         with self._lock:
             rows = self._connection.execute(
@@ -704,16 +616,12 @@ class SabanpuStore:
             for row in rows
         }
 
-    # ------------------
-    # 期限到来リマインダー
-    # ------------------
+    # 🕐 期限到来リマインダー
     def due_reminders(
         self, now: datetime
     ) -> list[tuple[GuildSettings, BumpState]]:
         """
-        ------------------
-        通知条件を満たす状態を返す
-        ------------------
+        📨 通知条件を満たす状態を返す
         """
         if now.tzinfo is None:
             now = now.replace(tzinfo=timezone.utc)
@@ -736,10 +644,8 @@ class SabanpuStore:
                 if state.snoozed_until and state.snoozed_until > now:
                     continue
                 if state.last_reminder_at and state.reminder_count > 0:
-                    # ------------------
-                    # 再通知は回数に応じて間隔を広げる
+                    # 📨 再通知は回数に応じて間隔を広げる
                     # 停滞時に通知が積み重ならないようにする
-                    # ------------------
                     backoff = min(
                         settings.reminder_repeat_minutes
                         * (2 ** (state.reminder_count - 1)),
@@ -753,16 +659,12 @@ class SabanpuStore:
                 due.append((settings, state))
         return due
 
-    # ------------------
-    # リマインダー送信済み
-    # ------------------
+    # 📨 リマインダー送信済み
     def mark_reminder_sent(
         self, guild_id: int, service_key: str, sent_at: datetime
     ) -> None:
         """
-        ------------------
-        回数と最終送信時刻を進める
-        ------------------
+        📨 回数と最終送信時刻を進める
         """
         with self._lock:
             self._connection.execute(
@@ -783,16 +685,12 @@ class SabanpuStore:
             )
             self._connection.commit()
 
-    # ------------------
-    # リマインダーの先送り
-    # ------------------
+    # 📌 リマインダーの先送り
     def snooze_reminder(
         self, guild_id: int, service_key: str, until: datetime
     ) -> None:
         """
-        ------------------
-        指定時刻まで通知を止める
-        ------------------
+        📨 指定時刻まで通知を止める
         """
         with self._lock:
             self._connection.execute(
@@ -810,16 +708,12 @@ class SabanpuStore:
             )
             self._connection.commit()
 
-    # ------------------
-    # 今回分の通知停止
-    # ------------------
+    # 📨 今回分の通知停止
     def stop_reminders_for_cycle(
         self, guild_id: int, service_key: str, max_count: int
     ) -> None:
         """
-        ------------------
-        次に bump されるまで再通知しない
-        ------------------
+        📨 次に bump されるまで再通知しない
         """
         with self._lock:
             self._connection.execute(
@@ -838,14 +732,10 @@ class SabanpuStore:
             )
             self._connection.commit()
 
-    # ------------------
-    # 期間内の bump 回数
-    # ------------------
+    # 📌 期間内の bump 回数
     def bump_count_since(self, guild_id: int, since: datetime) -> int:
         """
-        ------------------
-        個人別ではなく全体の回数だけを返す
-        ------------------
+        📌 個人別ではなく全体の回数だけを返す
         """
         with self._lock:
             row = self._connection.execute(
@@ -855,14 +745,10 @@ class SabanpuStore:
             ).fetchone()
         return int(row["count"])
 
-    # ------------------
-    # 最近使った話題
-    # ------------------
+    # 📌 最近使った話題
     def recent_topic_ids(self, guild_id: int, limit: int = 20) -> list[str]:
         """
-        ------------------
-        直近の話題 ID を新しい順に返す
-        ------------------
+        📌 直近の話題 ID を新しい順に返す
         """
         with self._lock:
             rows = self._connection.execute(
@@ -872,16 +758,12 @@ class SabanpuStore:
             ).fetchall()
         return [str(row["topic_id"]) for row in rows]
 
-    # ------------------
-    # 話題使用の記録
-    # ------------------
+    # 📝 話題使用の記録
     def record_topic(
         self, guild_id: int, topic_id: str, used_at: datetime
     ) -> None:
         """
-        ------------------
-        同じ話題の連続を避けるため記録する
-        ------------------
+        📝 同じ話題の連続を避けるため記録する
         """
         with self._lock:
             self._connection.execute(
@@ -891,14 +773,10 @@ class SabanpuStore:
             )
             self._connection.commit()
 
-    # ------------------
-    # 日次行の用意
-    # ------------------
+    # 📌 日次行の用意
     def _ensure_activity_day(self, guild_id: int, activity_date: str) -> None:
         """
-        ------------------
-        集計先の日次行を作る
-        ------------------
+        📌 集計先の日次行を作る
         """
         self._connection.execute(
             "INSERT OR IGNORE INTO activity_daily "
@@ -906,9 +784,7 @@ class SabanpuStore:
             (guild_id, activity_date),
         )
 
-    # ------------------
-    # メッセージ活動の記録
-    # ------------------
+    # 📨 メッセージ活動の記録
     def record_message_activity(
         self,
         guild_id: int,
@@ -918,9 +794,7 @@ class SabanpuStore:
         timezone_name: str,
     ) -> None:
         """
-        ------------------
-        本文を保存せず、件数だけを集計する
-        ------------------
+        📁 本文を保存せず、件数だけを集計する
         """
         local = at.astimezone(get_timezone(timezone_name))
         activity_date = local.date().isoformat()
@@ -964,16 +838,12 @@ class SabanpuStore:
             )
             self._connection.commit()
 
-    # ------------------
-    # 参加の記録
-    # ------------------
+    # 📝 参加の記録
     def record_join(
         self, guild_id: int, at: datetime, timezone_name: str
     ) -> None:
         """
-        ------------------
-        日ごとの参加数だけを増やす
-        ------------------
+        📌 日ごとの参加数だけを増やす
         """
         activity_date = (
             at.astimezone(get_timezone(timezone_name)).date().isoformat()
@@ -987,9 +857,7 @@ class SabanpuStore:
             )
             self._connection.commit()
 
-    # ------------------
-    # VC 時間の記録
-    # ------------------
+    # 🕐 VC 時間の記録
     def add_voice_minutes(
         self,
         guild_id: int,
@@ -998,9 +866,7 @@ class SabanpuStore:
         timezone_name: str,
     ) -> None:
         """
-        ------------------
-        個人別ではなく全体の分数を足す
-        ------------------
+        📌 個人別ではなく全体の分数を足す
         """
         if minutes <= 0:
             return
@@ -1016,16 +882,12 @@ class SabanpuStore:
             )
             self._connection.commit()
 
-    # ------------------
-    # 活動レポート集計
-    # ------------------
+    # 📌 活動レポート集計
     def activity_report(
         self, guild_id: int, start: date, end: date
     ) -> ActivityReport:
         """
-        ------------------
-        指定期間を集計する
-        ------------------
+        📌 指定期間を集計する
         """
         start_text = start.isoformat()
         end_text = end.isoformat()
@@ -1121,14 +983,10 @@ class SabanpuStore:
             daily_message_counts=tuple(daily_counts),
         )
 
-    # ------------------
-    # 個人の活動記録削除
-    # ------------------
+    # 📝 個人の活動記録削除
     def delete_user_activity(self, guild_id: int, user_id: int) -> int:
         """
-        ------------------
-        本人の日別活動行を消す
-        ------------------
+        📌 本人の日別活動行を消す
         """
         with self._lock:
             cursor = self._connection.execute(
@@ -1139,14 +997,10 @@ class SabanpuStore:
             self._connection.commit()
         return int(cursor.rowcount)
 
-    # ------------------
-    # 古い記録の整理
-    # ------------------
+    # 📝 古い記録の整理
     def purge_old_data(self, now: datetime) -> None:
         """
-        ------------------
-        個人に紐づく集計は90日、全体集計は400日で整理する
-        ------------------
+        📌 個人に紐づく集計は90日、全体集計は400日で整理する
         """
         user_cutoff = (now.date() - timedelta(days=90)).isoformat()
         daily_cutoff = (now.date() - timedelta(days=400)).isoformat()

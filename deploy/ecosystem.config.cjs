@@ -1,18 +1,14 @@
-// ----------------------------------------------------------
-// pm2 設定のテンプレート
+// ⚙️ pm2 設定のテンプレート
 // 使い方（リポジトリ直下で）:
 // python3 -m venv .venv && .venv/bin/pip install .
 // pm2 start deploy/ecosystem.config.cjs
 // 秘密情報は .env のみに置き、このファイルには書かないこと。
-// ----------------------------------------------------------
 const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 
-// ------------------
-// .env の読み込み
-// ------------------
+// 📁 .env の読み込み
 function loadEnvFile(file) {
   const env = {};
   let text;

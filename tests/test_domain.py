@@ -1,12 +1,8 @@
 """
-------------------
-時刻まわりのテスト
-------------------
+🧪 時刻まわりのテスト
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import unittest
@@ -16,24 +12,16 @@ from zoneinfo import ZoneInfo
 from sabanpu.domain import format_duration, is_quiet_time, parse_clock
 
 
-# ------------------
-# ドメインテスト
-# ------------------
+# 🧪 ドメインテスト
 class DomainTest(unittest.TestCase):
     """
-    ------------------
-    静かな時間帯と表示
-    ------------------
+    🎨 静かな時間帯と表示
     """
 
-    # ------------------
-    # 日付またぎ
-    # ------------------
+    # 📌 日付またぎ
     def test_quiet_time_across_midnight(self) -> None:
         """
-        ------------------
-        23時から7時までの指定を判定する
-        ------------------
+        📌 23時から7時までの指定を判定する
         """
         tokyo = ZoneInfo("Asia/Tokyo")
         self.assertTrue(
@@ -58,26 +46,18 @@ class DomainTest(unittest.TestCase):
             )
         )
 
-    # ------------------
-    # 時刻解析
-    # ------------------
+    # 📌 時刻解析
     def test_parse_clock_rejects_invalid(self) -> None:
         """
-        ------------------
-        24時以降を弾く
-        ------------------
+        📌 24時以降を弾く
         """
         with self.assertRaises(ValueError):
             parse_clock("24:00")
 
-    # ------------------
-    # 残り時間
-    # ------------------
+    # 🕐 残り時間
     def test_format_duration(self) -> None:
         """
-        ------------------
-        分と時間を日本語で示す
-        ------------------
+        🕐 分と時間を日本語で示す
         """
         self.assertEqual(
             format_duration(timedelta(minutes=45)), "あと45分"
@@ -91,8 +71,6 @@ class DomainTest(unittest.TestCase):
         )
 
 
-# ------------------
-# 直接実行
-# ------------------
+# 📌 直接実行
 if __name__ == "__main__":
     unittest.main()

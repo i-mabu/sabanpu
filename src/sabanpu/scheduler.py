@@ -1,13 +1,9 @@
 """
-------------------
-定期処理
-------------------
+🔧 定期処理
 リマインダー、毎日の話題、週次レポート、古い集計の整理を行います。
 """
 
-# ------------------
-# 取り込み
-# ------------------
+# 📌 取り込み
 from __future__ import annotations
 
 import asyncio
@@ -22,15 +18,11 @@ from .logger import logger
 from .topics import choose_topic
 
 
-# ------------------
-# リマインダーボタン
-# ------------------
+# 📌 リマインダーボタン
 def reminder_view(service_keys: str | list[str]) -> discord.ui.View:
     """
-    ------------------
-    先送りと停止のボタンを作る
+    🧹 先送りと停止のボタンを作る
     複数サービス分をまとめて操作する
-    ------------------
     """
     keys = (
         service_keys
@@ -69,16 +61,12 @@ def reminder_view(service_keys: str | list[str]) -> discord.ui.View:
     return view
 
 
-# ------------------
-# チャンネル取得
-# ------------------
+# 📌 チャンネル取得
 async def _fetch_text_channel(
     client: discord.Client, channel_id: int
 ) -> discord.TextChannel | None:
     """
-    ------------------
-    キャッシュに無ければ API から取る
-    ------------------
+    🌐 キャッシュに無ければ API から取る
     """
     channel = client.get_channel(channel_id)
     if channel is None:
@@ -89,19 +77,15 @@ async def _fetch_text_channel(
     return channel if isinstance(channel, discord.TextChannel) else None
 
 
-# ------------------
-# リマインダー処理
-# ------------------
+# 🔧 リマインダー処理
 async def process_reminders(
     client: discord.Client,
     ctx: BotContext,
     now: datetime | None = None,
 ) -> None:
     """
-    ------------------
-    期限が来た通知を送る
+    🕐 期限が来た通知を送る
     同じサーバー分は1通にまとめ、メンションは初回だけにする
-    ------------------
     """
     current = now or datetime.now(timezone.utc)
     grouped: dict[int, tuple] = {}
@@ -139,10 +123,8 @@ async def process_reminders(
                     settings.guild_id, service.key, current
                 )
             continue
-        # ------------------
-        # メンションは初回通知のときだけ付ける
+        # 📨 メンションは初回通知のときだけ付ける
         # 再通知で何度も鳴らさない
-        # ------------------
         first_time = any(state.reminder_count == 0 for _s, state in items)
         mention = settings.mention_role_id if first_time else None
         content = f"<@&{mention}>" if mention else None
@@ -172,18 +154,14 @@ async def process_reminders(
             )
 
 
-# ------------------
-# 毎日の話題処理
-# ------------------
+# 🔧 毎日の話題処理
 async def process_topics(
     client: discord.Client,
     ctx: BotContext,
     now: datetime | None = None,
 ) -> None:
     """
-    ------------------
-    設定時刻を過ぎたら1日1回だけ出す
-    ------------------
+    ⚙️ 設定時刻を過ぎたら1日1回だけ出す
     """
     current = now or datetime.now(timezone.utc)
     for settings in ctx.store.list_settings():
@@ -220,18 +198,14 @@ async def process_topics(
             )
 
 
-# ------------------
-# 週次レポート処理
-# ------------------
+# 🔧 週次レポート処理
 async def process_weekly_reports(
     client: discord.Client,
     ctx: BotContext,
     now: datetime | None = None,
 ) -> None:
     """
-    ------------------
-    月曜の設定時刻に前週分を出す
-    ------------------
+    ⚙️ 月曜の設定時刻に前週分を出す
     """
     current = now or datetime.now(timezone.utc)
     for settings in ctx.store.list_settings():
@@ -289,16 +263,12 @@ async def process_weekly_reports(
             )
 
 
-# ------------------
-# スケジューラ本体
-# ------------------
+# 📌 スケジューラ本体
 async def scheduler_loop(
     client: discord.Client, ctx: BotContext
 ) -> None:
     """
-    ------------------
-    30秒ごとに期限を確認する
-    ------------------
+    🧪 30秒ごとに期限を確認する
     """
     last_purge_date: str | None = None
     while True:
