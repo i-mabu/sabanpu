@@ -16,6 +16,28 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+      # 🧪 公開前にテスト必須（タグpushでも省略しない、0件も失敗）
+      - name: Test
+        run: |
+          PYTHONPATH=src python - <<'PY'
+          import sys, unittest
+          suite = unittest.TestLoader().discover("tests")
+          count = suite.countTestCases()
+          print(f"discovered {count} tests")
+          if count == 0:
+              sys.exit("テストが0件のため失敗にします")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          sys.exit(0 if result.wasSuccessful() else 1)
+          PY
+      - name: Compile
+        run: python -m compileall -q src tests
       - name: CHANGELOGの該当節でReleaseを作成する
         env:
           GH_TOKEN: ${{ github.token }}
