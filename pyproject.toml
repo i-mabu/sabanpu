@@ -1,6 +1,6 @@
 # 🧩 プロジェクト定義
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 # 📌 パッケージ情報
@@ -11,7 +11,7 @@ description = "Discord bot that supports server activity with bump reminders, co
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "discord.py>=2.4,<3",
+    "discord.py==2.7.1",
 ]
 
 # 🤖 コマンドライン入口
