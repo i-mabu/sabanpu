@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- イシューフォーム・PRテンプレートの表記を英日併記の統一形へそろえた。あわせて空イシューを無効化した（リポジトリ固有項目は保持）
+
 - イシュー・プルリクエスト運用を全リポジトリ共通の形へ統一した（小さい話題ごとにイシューを一つ作成し、節目ごとにメモコメントを残す。イシューテンプレート3種、PRテンプレート、ラベル体系、CONTRIBUTINGの明記）。
 
 - Documentation: added English and Japanese READMEs (README.md / README.ja.md) and bilingual SECURITY / privacy / terms docs.
