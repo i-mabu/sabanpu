@@ -1,9 +1,26 @@
-## 概要
+## Summary / 概要
 
-<!-- 何を変更したか、なぜ変更したかを書いてください。 -->
+<!-- What this PR changes and why. / 何を変更したか、なぜ変更したか -->
 
-## 確認
+## Related issue / 関連イシュー
 
-- [ ] 対象リポジトリの確認・テスト手順を実行した
-- [ ] UI 変更の場合はスクリーンショットを添えた
-- [ ] コメント見出し・区切りを絵文字付き1行形式にそろえた
+Closes #
+
+<!-- One issue per small topic; keep this PR to that topic.
+     イシューは小さい話題ごとに一つ。このPRもその話題に絞ってください。 -->
+
+## Changes / 変更点
+
+-
+
+## Verification / 検証
+
+<!-- Tests and checks run, and their results. / 実行したテスト・確認と結果 -->
+
+## Checklist
+
+- [ ] Tests/checks pass, and results are written above
+- [ ] Progress, decisions, verification results, and remaining work are
+      recorded as memo comments on the issue
+- [ ] Documentation updated (README / CHANGELOG) if needed
+- [ ] No secrets or personal information included
