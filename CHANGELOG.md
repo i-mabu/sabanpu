@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Documentation: added English and Japanese READMEs (README.md / README.ja.md) and bilingual SECURITY / privacy / terms docs.
+
 - CI: Python 3.12 単独から対応版マトリクス（3.12 / 3.13 / 3.14、`requires-python >=3.12` と整合）へ拡大し、テストが 0 件のときは失敗にするようにした。`actions/setup-python` を v7 へ更新。
 - Release: 公開前にインストール＋テスト＋コンパイル確認を必須にした（タグ push でも省略不可、テスト 0 件も失敗）。
 

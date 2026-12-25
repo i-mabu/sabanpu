@@ -1,20 +1,27 @@
-# 鯖ばんぷ.ᐟ.ᐟ 利用規約
+# Sabanpu Terms of Use
 
-鯖ばんぷ.ᐟ.ᐟ（読み: さばんぷ）は、Discord サーバーの活発化を支援する Bot です。
+[English](terms.md) | [日本語](terms.ja.md)
 
-## 利用条件
+Sabanpu (鯖ばんぷ.ᐟ.ᐟ, pronounced "sabanpu") is a bot that helps keep a
+Discord server active.
 
-- Discord の利用規約とコミュニティガイドラインを守ってください。
-- 掲示板サービスの規約とガイドラインを守ってください。
-- 自動 bump、自己 Bot、報酬を餌にした bump の依頼など、各サービスの禁止行為に使わないでください。
-- スパム、嫌がらせ、なりすまし、権利侵害に使わないでください。
+## Conditions of use
 
-## 機能の範囲
+- Follow Discord's Terms of Service and Community Guidelines.
+- Follow the terms and guidelines of each board service.
+- Do not use it for anything the services prohibit, such as automatic
+  bumping, self-bots, or soliciting bumps with rewards.
+- Do not use it for spam, harassment, impersonation, or rights infringement.
 
-鯖ばんぷ.ᐟ.ᐟ は、bump / up の成功記録、次回可能時刻の通知、話題投下、歓迎メッセージ、活動集計を行います。bump / up 自体を自動実行することはありません。
+## Scope of features
 
-## 免責
+Sabanpu records bump / up successes, notifies when the next one is
+available, posts topics, sends welcome messages, and aggregates
+activity. It never performs bump / up automatically.
 
-掲示板サービスの仕様変更により、成功メッセージを検知できない場合があります。その場合は手動記録を利用してください。
+## Disclaimer
 
-運用者は、予告なく機能の変更、停止、終了を行う場合があります。
+Changes to a board service may make success messages undetectable. In
+that case, use manual recording.
+
+The operator may change, suspend, or end features without notice.

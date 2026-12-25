@@ -1,44 +1,55 @@
-# 鯖ばんぷ.ᐟ.ᐟ
+# Sabanpu (鯖ばんぷ.ᐟ.ᐟ)
 
-![鯖ばんぷ.ᐟ.ᐟ のアイコン](assets/icon.webp)
+[English](README.md) | [日本語](README.ja.md)
 
-読みは **さばんぷ** です。
+![Sabanpu icon](assets/icon.webp)
 
-Discord サーバーの活発化を支援する Bot です。掲示板の bump / up を忘れにくくするだけでなく、会話のきっかけ、歓迎、活動の振り返りまでを、無理のないペースで支えます。
+Pronounced **sabanpu**.
 
-## できること
+A Discord bot that helps keep a server active. It makes board
+bump / up reminders hard to forget, and also supports conversation
+starters, welcomes, and activity reviews at a relaxed pace.
 
-- DISBOARD（`/bump`）・ディス速（`/up`）・DCafe（`/up`）・Dicoall（`/up`）の成功を自動検知し、次にできる時刻を記録
-- 次回可能時刻に、通知チャンネルと任意のロールへリマインダー（複数掲示板分は1通にまとめ、メンションは初回だけ。再通知は間隔を広げながら最大3回）
-- 「30分あとで」「1時間あとで」「今回は止める」ボタン
-- 夜間など、通知しない時間帯の設定
-- 再通知の間隔と上限の設定
-- 別の掲示板 Bot をカスタムサービスとして追加
-- `/sabanpu topic` で会話のきっかけを出す
-- 毎日の話題投下
-- 新規参加者への歓迎メッセージ
-- メッセージ本文を保存しない活動集計
-- 管理者向け活動レポートと、月曜の週次レポート
-- 自分の活動集計を削除する `/sabanpu forget-me`
+## What it does
 
-## 安全方針
+- Automatically detects successful DISBOARD (`/bump`), Disoku / ディス速
+  (`/up`), DCafe (`/up`), and Dicoall (`/up`) posts and records when the
+  next one becomes available
+- Reminds a notification channel and an optional role when the next bump
+  is available (multiple boards are combined into one message; mentions
+  only on the first notice; re-notifications widen the interval, up to
+  3 times)
+- "In 30 minutes", "in 1 hour", and "skip this time" buttons
+- Quiet hours (for example at night) when no notifications are sent
+- Configurable re-notification interval and limit
+- Add other board bots as custom services
+- `/sabanpu topic` for a conversation starter
+- Daily topic posting
+- Welcome messages for new members
+- Activity aggregation that never stores message bodies
+- Admin activity reports and a Monday weekly report
+- `/sabanpu forget-me` to delete your own activity data
 
-- 自動 bump はしません。bump / up は人が実行します。
-- bump した人への報酬、個人別ランキング、強制はしません。
-- 活動集計は管理者が有効化した場合だけ行います。
-- メッセージ本文は保存しません。
-- 個人に紐づく日別活動集計は90日で整理します。
-- 特権インテントは opt-in です。
+## Safety policy
 
-DISBOARD のガイドラインでは、Bot やスクリプトによる自動 bump と、報酬を餌にした bump の依頼が禁止されています。鯖ばんぷ.ᐟ.ᐟ は、成功の記録と次回時刻のお知らせだけを行います。
+- No automatic bumping. Bump / up is always done by a person.
+- No rewards for bumping, no per-person rankings, no forcing.
+- Activity aggregation only runs when an admin enables it.
+- Message bodies are never stored.
+- Per-person daily activity data is cleaned up after 90 days.
+- Privileged intents are opt-in.
 
-## 必要なもの
+DISBOARD's guidelines prohibit automated bumping by bots or scripts and
+soliciting bumps with rewards. Sabanpu only records successes and tells
+you when the next bump is available.
 
-- Python 3.12 以上
-- discord.py 2.4 以上
-- Discord Developer Portal で作成した Bot アプリケーション
+## Requirements
 
-## セットアップ
+- Python 3.12 or later
+- discord.py 2.4 or later
+- A bot application created in the Discord Developer Portal
+
+## Setup
 
 ```bash
 python3 -m venv .venv
@@ -46,7 +57,7 @@ python3 -m venv .venv
 cp .env.example .env
 ```
 
-`.env` に Bot トークンとアプリケーション ID を入れます。
+Put the bot token and application ID in `.env`.
 
 ```dotenv
 DISCORD_TOKEN=...
@@ -55,109 +66,119 @@ ENABLE_MESSAGE_CONTENT_INTENT=true
 ENABLE_GUILD_MEMBERS_INTENT=true
 ```
 
-自動検知を使う場合は、Discord Developer Portal の Bot 設定でも次を有効化してください。
+For automatic detection, also enable these in the bot settings of the
+Discord Developer Portal:
 
-- Message Content Intent: 掲示板Botの成功メッセージ検知に必要
-- Server Members Intent: 歓迎メッセージと参加数記録に必要
+- Message Content Intent: needed to detect board bots' success messages
+- Server Members Intent: needed for welcome messages and join counts
 
-スラッシュコマンドを同期します。開発中は `.env` の `DISCORD_GUILD_IDS` にテストサーバー ID を入れると反映が速くなります。
+Sync the slash commands. During development, putting a test server ID
+in `DISCORD_GUILD_IDS` in `.env` makes updates apply faster.
 
 ```bash
 .venv/bin/sabanpu-sync-commands
 .venv/bin/sabanpu
 ```
 
-Bot の招待 URL は、アプリケーション ID を置き換えて使います。
+Invite the bot by replacing the application ID in this URL:
 
 ```text
 https://discord.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&permissions=85056&scope=bot%20applications.commands
 ```
 
-権限 `85056` には、チャンネルを見る、メッセージを送信、埋め込みリンク、メッセージ履歴を読む、リアクションを付ける、が含まれます。
+Permission `85056` covers viewing channels, sending messages, embedding
+links, reading message history, and adding reactions.
 
-通知ロールをメンションする場合は、そのロールの「誰でもこのロールにメンションできる」を有効にするのがおすすめです。Bot に「@everyone、@here、全てのロールにメンション」権限を渡す必要はありません。
+If you mention a notification role, enabling "Allow anyone to mention
+this role" for that role is recommended. The bot does not need the
+"Mention @everyone, @here, and all roles" permission.
 
-## 最初の設定
+## Initial configuration
 
-サーバー管理者が実行します。
+Run by a server admin:
 
 ```text
-/sabanpu setup channel:#bump mention_role:@ばんぷ係
+/sabanpu setup channel:#bump mention_role:@bump-team
 ```
 
-任意で、夜間通知を止めます。
+Optionally silence notifications at night:
 
 ```text
 /sabanpu quiet start:23:00 end:07:00
 ```
 
-毎日の話題を出す場合:
+For a daily topic:
 
 ```text
-/sabanpu topic-setup enabled:true channel:#雑談 time:20:00
+/sabanpu topic-setup enabled:true channel:#chat time:20:00
 ```
 
-歓迎メッセージを使う場合:
+For welcome messages:
 
 ```text
-/sabanpu welcome-setup enabled:true channel:#ようこそ
+/sabanpu welcome-setup enabled:true channel:#welcome
 ```
 
-活動集計と週次レポートを使う場合:
+For activity aggregation and the weekly report:
 
 ```text
 /sabanpu activity enabled:true weekly_report:true report_time:09:00
 ```
 
-## コマンド
+## Commands
 
-### みんな向け
+### For everyone
 
-- `/sabanpu help` 使い方
-- `/sabanpu status` 次に bump / up できる時刻
-- `/sabanpu topic` 会話のきっかけ
-- `/sabanpu privacy` 保存する情報
-- `/sabanpu forget-me` 自分の活動集計を削除
+- `/sabanpu help` — how to use
+- `/sabanpu status` — when the next bump / up is available
+- `/sabanpu topic` — a conversation starter
+- `/sabanpu privacy` — what data is stored
+- `/sabanpu forget-me` — delete your own activity data
 
-### 管理者向け
+### For admins
 
-- `/sabanpu setup` 通知先、メンションロール、タイムゾーン、お礼メッセージ
-- `/sabanpu record` 成功を手動記録
-- `/sabanpu service-list` 掲示板サービス一覧
-- `/sabanpu service-add` 別の掲示板 Bot を追加
-- `/sabanpu service-remove` 追加したサービスを削除
-- `/sabanpu service-toggle` サービスの有効・無効
-- `/sabanpu quiet` 通知しない時間帯
-- `/sabanpu reminder` 再通知の間隔と上限
-- `/sabanpu topic-setup` 毎日の話題投下
-- `/sabanpu welcome-setup` 歓迎メッセージ
-- `/sabanpu activity` 活動集計と週次レポート
-- `/sabanpu report` 活動レポート
+- `/sabanpu setup` — notification channel, mention role, timezone, thank-you message
+- `/sabanpu record` — record a success manually
+- `/sabanpu service-list` — list board services
+- `/sabanpu service-add` — add another board bot
+- `/sabanpu service-remove` — remove an added service
+- `/sabanpu service-toggle` — enable / disable a service
+- `/sabanpu quiet` — quiet hours
+- `/sabanpu reminder` — re-notification interval and limit
+- `/sabanpu topic-setup` — daily topic posting
+- `/sabanpu welcome-setup` — welcome messages
+- `/sabanpu activity` — activity aggregation and weekly report
+- `/sabanpu report` — activity report
 
-## カスタムサービス
+## Custom services
 
-組み込みの4サービス以外も、成功メッセージを出す Bot であれば追加できます。
+Boards other than the four built-in ones can be added as long as the bot
+posts a success message:
 
 ```text
 /sabanpu service-add key:example label:Example bot_id:123456789012345678 command_label:/up cooldown_minutes:120 success_keyword:表示順位を上げました
 ```
 
-Bot ID は、開発者モードを有効にした Discord で対象 Bot を右クリックし、「ユーザーIDをコピー」から確認できます。
+You can find a bot ID by enabling Developer Mode in Discord,
+right-clicking the bot, and choosing "Copy User ID".
 
-## データ
+## Data
 
-既定では `data/sabanpu.db` に SQLite で保存します。
+By default, data is stored in SQLite at `data/sabanpu.db`.
 
-保存するのは、サーバー設定、bump / up の成功時刻と次回可能時刻、話題の使用履歴、活動集計です。bump 実行者の個人別回数は保存しません。
+Stored data: server settings, bump / up success and next-available
+times, topic usage history, and activity aggregates. Per-person bump
+counts are not stored.
 
-## 配備
+## Deployment
 
 - systemd: `deploy/sabanpu.service`
 - pm2: `deploy/ecosystem.config.cjs`
 
-どちらも1インスタンスだけを動かしてください。複数インスタンスで同じ DB と通知を共有する構成には対応していません。
+Run only one instance either way. Sharing the same database and
+notifications across multiple instances is not supported.
 
-## 開発
+## Development
 
 ```bash
 python3 -m venv .venv
@@ -165,10 +186,16 @@ python3 -m venv .venv
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 ```
 
-## ロードマップ候補
+## Roadmap candidates
 
-- サーバーごとの話題追加
-- イベント・募集の開始前リマインダー
-- 新規参加者向けの自己紹介テンプレート
-- 掲示板ごとの成功メッセージ判定の拡充
-- 管理画面
+- Per-server custom topics
+- Reminders before events and recruitments start
+- Self-introduction templates for new members
+- Broader success-message detection per board
+- Admin dashboard
+
+## License
+
+[MIT License](LICENSE). See [SECURITY.md](SECURITY.md) for vulnerability
+reporting, [docs/privacy.md](docs/privacy.md) for the privacy policy,
+and [docs/terms.md](docs/terms.md) for the terms of use.

@@ -1,36 +1,40 @@
-# 鯖ばんぷ.ᐟ.ᐟ プライバシーポリシー
+# Sabanpu Privacy Policy
 
-鯖ばんぷ.ᐟ.ᐟ（読み: さばんぷ）は、Discord サーバーの活発化支援のために必要な最小限の情報だけを保存します。
+[English](privacy.md) | [日本語](privacy.ja.md)
 
-## 保存する情報
+Sabanpu (鯖ばんぷ.ᐟ.ᐟ, pronounced "sabanpu") stores only the minimum
+information needed to help keep a Discord server active.
 
-- サーバー ID
-- 通知先チャンネル ID、メンションロール ID、タイムゾーンなどのサーバー設定
-- DISBOARD、ディス速、その他管理者が追加した掲示板サービスの成功時刻と次回可能時刻
-- 話題の使用履歴
-- 管理者が活動集計を有効化した場合の日別集計
-  - メッセージ件数
-  - 発言した人の数
-  - よく使われたチャンネル
-  - 時間帯ごとの件数
-  - 新規参加数
-  - ボイスチャンネルの合計時間
+## Information stored
 
-## 保存しない情報
+- Server ID
+- Server settings such as notification channel ID, mention role ID, and timezone
+- Success times and next-available times for DISBOARD, Disoku, and other board services added by admins
+- Topic usage history
+- Daily aggregates, only when an admin enables activity aggregation
+  - Message counts
+  - Number of people who posted
+  - Frequently used channels
+  - Counts by time of day
+  - New member counts
+  - Total voice channel time
 
-- メッセージ本文
-- DM の内容
-- bump / up 実行者の個人別回数
-- 個人別ランキング
+## Information not stored
 
-## 保持期間
+- Message bodies
+- DM contents
+- Per-person bump / up counts
+- Per-person rankings
 
-- 個人に紐づく日別活動集計: 90日
-- 全体集計と bump / up イベント: 400日
-- 話題履歴: 90日
+## Retention
 
-## 削除
+- Per-person daily activity aggregates: 90 days
+- Overall aggregates and bump / up events: 400 days
+- Topic history: 90 days
 
-`/sabanpu forget-me` で、自分の日別活動集計を削除できます。
+## Deletion
 
-サーバー管理者は、活動集計を無効化できます。Bot をサーバーから削除した場合、そのサーバーの設定削除を運用者へ依頼できます。
+`/sabanpu forget-me` deletes your own daily activity aggregates.
+
+Server admins can disable activity aggregation. If the bot is removed
+from a server, you can ask the operator to delete that server's settings.
