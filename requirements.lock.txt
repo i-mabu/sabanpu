@@ -2,6 +2,9 @@
 # 💡 直接依存はpyproject.tomlで固定し、ここは全依存の解決結果を固定する
 # 💡 更新手順はCONTRIBUTING.ja.mdの「依存関係の更新」を参照
 aiohappyeyeballs==2.7.1
+# 💡 audioop-ltsはPython 3.13以降でのみdiscord.pyが要求する
+# 💡 3.12では入らないが、導入済み検査は未導入を許す
+audioop-lts==0.3.1
 aiohttp==3.14.5
 aiosignal==1.4.0
 attrs==26.1.0

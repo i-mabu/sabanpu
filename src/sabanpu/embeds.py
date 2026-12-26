@@ -6,7 +6,7 @@
 # 📌 取り込み
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import discord
 
@@ -141,28 +141,64 @@ def status_embed(
 # 📌 リマインダー
 def reminder_embed(
     services: ServiceDefinition | list[ServiceDefinition],
+    states: dict[str, BumpState] | None = None,
+    repeat_minutes: int | None = None,
+    max_count: int | None = None,
 ) -> discord.Embed:
     """
     📌 次回可能時刻が来たことを知らせる
     複数サービスは1通にまとめる
+    いつから可能かと、次回のお知らせ（または最後であること）も添える
     """
     items = [services] if isinstance(services, ServiceDefinition) else services
+    state_map = states or {}
+
+    # 🕐 可能になった時刻を相対表示で添える（急かさないための目安）
+    def since_text(service: ServiceDefinition) -> str:
+        state = state_map.get(service.key)
+        if state is None or state.next_at is None:
+            return ""
+        return f"（{discord_timestamp(state.next_at, 'R')}から可能）"
+
+    # 🔔 次回のお知らせまでの目安、または最後のお知らせであること
+    def notice_text() -> str:
+        counts = [
+            state_map[service.key].reminder_count
+            for service in items
+            if service.key in state_map
+        ]
+        if not counts or repeat_minutes is None or max_count is None:
+            return ""
+        if all(count + 1 >= max_count for count in counts):
+            return "\n今回が最後のお知らせです。"
+        intervals = [
+            repeat_minutes * (2**count)
+            for count in counts
+            if count + 1 < max_count
+        ]
+        if not intervals:
+            return ""
+        wait = format_duration(timedelta(minutes=min(intervals)))
+        return f"\n次回のお知らせは{wait}です（最大{max_count}回まで）。"
+
     if len(items) == 1:
         service = items[0]
         return build_embed(
             f"🐟 {service.label} ができます.ᐟ.ᐟ",
-            f"できるときで大丈夫です。{service.command_mention} をどうぞ。\n"
-            "無理に急がなくて大丈夫です。",
+            f"できるときで大丈夫です。{service.command_mention} をどうぞ。"
+            f"{since_text(service)}\n"
+            "無理に急がなくて大丈夫です。" + notice_text(),
             COLOR_READY,
         )
     lines = [
-        f"・**{service.label}**　{service.command_mention}"
+        f"・**{service.label}**　{service.command_mention}{since_text(service)}"
         for service in items
     ]
     return build_embed(
         f"🐟 {len(items)}件の掲示板ができます.ᐟ.ᐟ",
         "\n".join(lines)
-        + "\nできるときで大丈夫です。無理に急がなくて大丈夫です。",
+        + "\nできるときで大丈夫です。無理に急がなくて大丈夫です。"
+        + notice_text(),
         COLOR_READY,
     )
 

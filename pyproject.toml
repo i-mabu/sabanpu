@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 # 📌 パッケージ情報
 [project]
 name = "sabanpu"
-version = "0.1.0"
+version = "0.1.1"
 description = "Discord bot that supports server activity with bump reminders, conversation topics, welcomes and gentle activity reports."
 readme = "README.md"
 requires-python = ">=3.12"
