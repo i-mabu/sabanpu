@@ -18,7 +18,8 @@ starters, welcomes, and activity reviews at a relaxed pace.
 - Reminds a notification channel and an optional role when the next bump
   is available (multiple boards are combined into one message; mentions
   only on the first notice; re-notifications widen the interval, up to
-  3 times)
+  3 times; each notice shows how long it has been available and when
+  the next notice will come, or that it is the last one)
 - "In 30 minutes", "in 1 hour", and "skip this time" buttons
 - Quiet hours (for example at night) when no notifications are sent
 - Configurable re-notification interval and limit

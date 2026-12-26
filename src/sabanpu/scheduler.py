@@ -137,7 +137,12 @@ async def process_reminders(
         try:
             await channel.send(
                 content=content,
-                embed=reminder_embed(services),
+                embed=reminder_embed(
+                    services,
+                    states={service.key: state for service, state in items},
+                    repeat_minutes=settings.reminder_repeat_minutes,
+                    max_count=settings.reminder_max_count,
+                ),
                 view=reminder_view([s.key for s in services]),
                 allowed_mentions=allowed_mentions,
             )
