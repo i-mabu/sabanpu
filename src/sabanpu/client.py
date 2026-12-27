@@ -205,10 +205,11 @@ class SabanpuClient(discord.Client):
             command_name = getattr(metadata, "name", None)
         for service in services:
             matched = is_success_message(service, text, command_name)
+            # 📝 本文はログへ出さない（保存しない方針とそろえる）
             logger.info(
                 "board message: "
                 f"guild={guild.id} service={service.key} "
-                f"matched={matched} text={text[:120]!r}"
+                f"matched={matched}"
             )
             if not matched:
                 continue
