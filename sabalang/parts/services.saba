@@ -1,0 +1,82 @@
+# 📌 組み込み掲示板サービスの定義
+# 💡 Python版 src/sabanpu/domain.py の BUILTIN_SERVICES と同じ内容です。
+# 💡 Bot ID・コマンド ID は公開情報で、秘密情報ではありません。
+# 💡 掲示板の規約・間隔に反する自動 bump は行わず、成功の検知と通知だけを行います。
+
+# 📌 共通の失敗表現
+fn common_failure_phrases() {
+  return ["クールダウン", "クールタイム", "あと少し待", "もう少し待", "待ってください", "まだできません", "実行できません", "please wait", "already bumped", "cooldown"]
+}
+
+# 📌 組み込みサービス一覧
+# 💡 各要素は key / label / bot_id / command_label / command_names /
+# 💡 command_id / cooldown_minutes / success_phrases を持ちます。
+fn builtin_services() {
+  return [
+    {
+      key: "disboard",
+      label: "DISBOARD",
+      bot_id: "302050872383242240",
+      command_label: "/bump",
+      command_names: ["bump"],
+      command_id: "947088344167366698",
+      cooldown_minutes: 120,
+      success_phrases: [
+      "表示順位を上げました",
+      "表示順位が上がりました",
+      "表示順位をアップしました",
+      "表示順をアップした",
+      "bumpしました",
+      "bump done",
+      "successfully bumped",
+      "check it on disboard",
+    ]
+    },
+    {
+      key: "dissoku",
+      label: "ディス速",
+      bot_id: "761562078095867916",
+      command_label: "/up",
+      command_names: ["up", "dissoku up"],
+      command_id: "1363739182672904354",
+      cooldown_minutes: 120,
+      success_phrases: [
+      "表示順位を上げました",
+      "表示順位が上がりました",
+      "掲載順位を上げました",
+      "掲載順位を更新しました",
+      "順位を上げました",
+      "upしました",
+      "アップしました",
+      "アップしたよ",
+      "サーバーをup",
+    ]
+    },
+    {
+      key: "dcafe",
+      label: "DCafe",
+      bot_id: "850493201064132659",
+      command_label: "/up",
+      command_names: ["up"],
+      command_id: "980136954169536525",
+      cooldown_minutes: 120,
+      success_phrases: [
+      "サーバーの表示順位を上げました",
+      "表示順位を上げました",
+    ]
+    },
+    {
+      key: "dicoall",
+      label: "Dicoall",
+      bot_id: "903541413298450462",
+      command_label: "/up",
+      command_names: ["up"],
+      command_id: "935190259111706754",
+      cooldown_minutes: 60,
+      success_phrases: [
+      "サーバーがリストの最上段に更新されました",
+      "最上段に更新されました",
+    ]
+    },
+  ]
+}

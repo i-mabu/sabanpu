@@ -1,0 +1,20 @@
+# 📌 依存のロック（SabaLang本体はコミット固定、推移的依存は版固定）
+# 💡 本体の版は sabalang-version.txt が正本です
+# 💡 本体 v0.31.0 のタグが指すコミットへ固定しています
+sabalang[discord] @ git+https://github.com/i-mabu/sabalang.git@a7feec9cdb221003d011555c91513bdca39cc415
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiosignal==1.4.0
+attrs==26.1.0
+audioop-lts==0.3.0; python_version >= '3.13'
+cffi==2.1.1
+discord.py==2.7.1
+frozenlist==1.8.0
+idna==3.22
+multidict==7.3.0
+propcache==0.5.4
+pycparser==3.12
+PyNaCl==1.6.2
+typing_extensions==4.16.0
+tzdata==2026.6; sys_platform == 'win32'
+yarl==1.25.1

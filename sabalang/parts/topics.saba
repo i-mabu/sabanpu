@@ -1,0 +1,74 @@
+# 📌 会話のきっかけになる話題
+# 💡 Python版 src/sabanpu/topics.py と同じ60件です。
+# 💡 答えやすさと、ROM専でも眺めて楽しめることを優先します。
+
+# 📌 話題カテゴリ
+fn topic_categories() {
+  return ["雑談", "日常", "ゲーム", "創作", "二択", "週末"]
+}
+
+# 📌 話題一覧
+fn topic_catalog() {
+  return [
+    {id: "chat-01", category: "雑談", text: "最近、思わず人に話したくなった小さな出来事は？"},
+    {id: "chat-02", category: "雑談", text: "子どもの頃に憧れていたもの、今も好き？"},
+    {id: "chat-03", category: "雑談", text: "自分の部屋で一番気に入っている場所はどこ？"},
+    {id: "chat-04", category: "雑談", text: "何度も見返してしまう動画や配信はある？"},
+    {id: "chat-05", category: "雑談", text: "名前の響きだけで好きな地名は？"},
+    {id: "chat-06", category: "雑談", text: "最近覚えた、ちょっと便利な言葉や言い回しは？"},
+    {id: "chat-07", category: "雑談", text: "理想の休憩時間は、何分くらい・何をして過ごす？"},
+    {id: "chat-08", category: "雑談", text: "推しの魅力を一言で言うなら？"},
+    {id: "chat-09", category: "雑談", text: "雨の日に聴きたくなる曲は？"},
+    {id: "chat-10", category: "雑談", text: "もしサーバーに新しい部屋を作るなら、どんな部屋がほしい？"},
+    {id: "daily-01", category: "日常", text: "今日の飲み物は何だった？"},
+    {id: "daily-02", category: "日常", text: "最近買ってよかったものは？"},
+    {id: "daily-03", category: "日常", text: "朝の支度で一番時間がかかるのはどこ？"},
+    {id: "daily-04", category: "日常", text: "冷蔵庫に常備していると安心するものは？"},
+    {id: "daily-05", category: "日常", text: "散歩するなら、海・川・山・街のどこ？"},
+    {id: "daily-06", category: "日常", text: "今日の空はどんな色だった？"},
+    {id: "daily-07", category: "日常", text: "作業のお供に欠かせないものは？"},
+    {id: "daily-08", category: "日常", text: "最近の小さな達成感を教えて。"},
+    {id: "daily-09", category: "日常", text: "コンビニでつい手に取ってしまうものは？"},
+    {id: "daily-10", category: "日常", text: "寝る前のルーティンはある？"},
+    {id: "game-01", category: "ゲーム", text: "初めて夢中になったゲームは何？"},
+    {id: "game-02", category: "ゲーム", text: "ゲームのBGMで一番耳に残っている曲は？"},
+    {id: "game-03", category: "ゲーム", text: "協力プレイで一番好きな役割は？"},
+    {id: "game-04", category: "ゲーム", text: "積みゲーの中で、次に始めたいのはどれ？"},
+    {id: "game-05", category: "ゲーム", text: "ゲーム内の拠点や部屋づくり、こだわる派？"},
+    {id: "game-06", category: "ゲーム", text: "NPCで忘れられないキャラクターは？"},
+    {id: "game-07", category: "ゲーム", text: "難所を越えたときの思い出はある？"},
+    {id: "game-08", category: "ゲーム", text: "みんなで遊ぶなら、協力・対戦・まったり探索のどれ？"},
+    {id: "game-09", category: "ゲーム", text: "ゲームのスクリーンショット、撮る派？"},
+    {id: "game-10", category: "ゲーム", text: "好きなゲームの世界に1日住めるなら、どこへ行く？"},
+    {id: "creative-01", category: "創作", text: "最近、心に残った作品のワンシーンは？"},
+    {id: "creative-02", category: "創作", text: "創作するとき、最初に決めるのは世界観・人物・結末のどれ？"},
+    {id: "creative-03", category: "創作", text: "好きな色の組み合わせは？"},
+    {id: "creative-04", category: "創作", text: "タイトルだけで気になった作品はある？"},
+    {id: "creative-05", category: "創作", text: "自分の作品や推し作品の、ここを見てほしいポイントは？"},
+    {id: "creative-06", category: "創作", text: "物語の舞台にするなら、どんな場所が好き？"},
+    {id: "creative-07", category: "創作", text: "創作の息抜きにすることは？"},
+    {id: "creative-08", category: "創作", text: "キャラクター名を考えるときのこだわりは？"},
+    {id: "creative-09", category: "創作", text: "最近保存した画像やメモ、どんなものだった？"},
+    {id: "creative-10", category: "創作", text: "短い一文で、今の気分を表すなら？"},
+    {id: "choice-01", category: "二択", text: "朝型と夜型、どちらに近い？"},
+    {id: "choice-02", category: "二択", text: "旅行するなら、予定ぎっしり派？その場の流れ派？"},
+    {id: "choice-03", category: "二択", text: "甘いものと辛いもの、今の気分はどっち？"},
+    {id: "choice-04", category: "二択", text: "テキストチャットとボイスチャット、入りやすいのはどっち？"},
+    {id: "choice-05", category: "二択", text: "新しい趣味を始めるなら、道具から揃える派？まず試す派？"},
+    {id: "choice-06", category: "二択", text: "映画は映画館派？おうち派？"},
+    {id: "choice-07", category: "二択", text: "作業は静かな場所派？少し音がある場所派？"},
+    {id: "choice-08", category: "二択", text: "季節は春・夏・秋・冬、どれが一番好き？"},
+    {id: "choice-09", category: "二択", text: "ゲームは物語重視派？自由度重視派？"},
+    {id: "choice-10", category: "二択", text: "休日は外に出たい派？家でゆっくり派？"},
+    {id: "weekend-01", category: "週末", text: "今週末、ひとつだけ楽しみにしていることは？"},
+    {id: "weekend-02", category: "週末", text: "休日に作ってみたい料理や飲み物は？"},
+    {id: "weekend-03", category: "週末", text: "近所で見つけた、ちょっと良い場所はある？"},
+    {id: "weekend-04", category: "週末", text: "週末のVCでやってみたいことは？"},
+    {id: "weekend-05", category: "週末", text: "今週の自分に一言かけるなら？"},
+    {id: "weekend-06", category: "週末", text: "来週までに終わらせたい小さなことは？"},
+    {id: "weekend-07", category: "週末", text: "休日の朝ごはん、理想は何？"},
+    {id: "weekend-08", category: "週末", text: "最近の週末で一番ゆっくりできた時間は？"},
+    {id: "weekend-09", category: "週末", text: "天気がよければ行きたい場所は？"},
+    {id: "weekend-10", category: "週末", text: "今週見つけた、おすすめの曲・動画・作品は？"},
+  ]
+}

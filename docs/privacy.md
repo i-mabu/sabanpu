@@ -28,9 +28,9 @@ information needed to help keep a Discord server active.
 
 ## Retention
 
-- Per-person daily activity aggregates: 90 days
+- Per-person daily activity aggregates: 90 days (62 days in the SabaLang edition)
 - Overall aggregates and bump / up events: 400 days
-- Topic history: 90 days
+- Topic history: 90 days (latest 20 entries in the SabaLang edition)
 
 ## Deletion
 

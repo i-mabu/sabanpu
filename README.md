@@ -179,6 +179,16 @@ counts are not stored.
 Run only one instance either way. Sharing the same database and
 notifications across multiple instances is not supported.
 
+## SabaLang edition
+
+`sabalang/` holds a SabaLang edition (replacement candidate) kept
+alongside the Python edition. The core is detection, reminders, and
+configuration commands; topics, welcomes, and activity aggregation
+are opt-in modules behind environment flags (off by default). See
+[sabalang/README.md](sabalang/README.md) for migration from the
+Python DB, deployment steps, and differences. Never run both
+editions at once; notifications would double.
+
 ## Development
 
 ```bash

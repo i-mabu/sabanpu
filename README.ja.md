@@ -159,6 +159,10 @@ Bot ID は、開発者モードを有効にした Discord で対象 Bot を右�
 
 どちらも1インスタンスだけを動かしてください。複数インスタンスで同じ DB と通知を共有する構成には対応していません。
 
+## SabaLang版
+
+`sabalang/` にSabaLang版（置き換え候補）を並行保持しています。核は検知・リマインダー・設定コマンドで、話題・歓迎・活動集計はenvフラグ（既定off）の任意モジュールです。Python版DBからの変換、配置手順、Python版との差異は [sabalang/README.ja.md](sabalang/README.ja.md) を参照してください。Python版とSabaLang版を同時に起動しないでください（通知が二重になります）。
+
 ## 開発
 
 ```bash

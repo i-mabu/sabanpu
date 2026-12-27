@@ -52,6 +52,73 @@ jobs:
       - name: Compile
         run: python -m compileall -q src tests
 
+  # 📌 SabaLang版（sabalang/）の検査・偽Discordテスト・動作確認
+  sabalang:
+    name: sabalang
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: sabalang/requirements.lock.txt
+      # 💡 本体版・ロックがずれていたら導入前に止める
+      - name: Check SabaLang dependency lock
+        run: python sabalang/scripts/check_dependencies.py
+      - name: Install SabaLang
+        run: python -m pip install -r sabalang/requirements.lock.txt
+      - name: Check installed SabaLang dependencies
+        run: python sabalang/scripts/check_dependencies.py --installed
+      # 💡 実ギルドIDやトークンらしい値が.sabaへ混ざったら止める
+      # 💡 掲示板BotとそのコマンドのIDは公開情報のため許可する
+      - name: Check no real IDs or tokens
+        shell: bash
+        run: |
+          allowed="302050872383242240 947088344167366698 761562078095867916 1363739182672904354 850493201064132659 980136954169536525 903541413298450462 935190259111706754"
+          found=$(grep -rhoE "[0-9]{17,20}" sabalang --include="*.saba" | sort -u || true)
+          for value in $found; do
+            case " $allowed " in
+              *" $value "*) ;;
+              *) echo "::error::.sabaに許可外のIDらしい数字があります"; exit 1 ;;
+            esac
+          done
+          if grep -rEn "DISCORD_TOKEN[[:space:]]*=[[:space:]]*[^[:space:]\"']" sabalang --include="*.saba"; then
+            echo "::error::.sabaにトークンらしい値があります"
+            exit 1
+          fi
+      - name: Check
+        run: saba check sabalang/sabanpu.saba
+      - name: Format check
+        shell: bash
+        run: |
+          for f in sabalang/sabanpu.saba sabalang/parts/*.saba; do
+            saba format --check "$f"
+          done
+      # 💡 件数が減ったら取りこぼしとして気づけるようにする
+      - name: Test
+        shell: bash
+        run: |
+          set -o pipefail
+          saba test sabalang | tee sabalang-test-output.txt
+          python - <<'PY'
+          import pathlib, re
+          text = pathlib.Path("sabalang-test-output.txt").read_text(
+              encoding="utf-8")
+          match = re.search(r"(\d+) 件成功、(\d+) 件失敗", text)
+          assert match, "saba testの結果行が読めません"
+          passed, failed = int(match.group(1)), int(match.group(2))
+          print(f"passed={passed} failed={failed}")
+          assert failed == 0
+          assert passed >= 24, f"テスト件数が減っています: {passed}"
+          PY
+      # 🧪 検知・リマインダー・ボタン・任意モジュールの成功経路
+      - name: Smoke test
+        run: python sabalang/scripts/smoke_test.py
+      - name: Compile SabaLang scripts
+        run: python -m compileall -q sabalang/scripts
+
   # 📌 既知の脆弱性がある依存で失敗させる
   audit:
     name: dependency audit
@@ -69,3 +136,9 @@ jobs:
         run: python -m pip install "pip-audit==2.10.1"
       - name: Audit dependencies
         run: pip-audit -r requirements.lock.txt --no-deps --disable-pip
+      - name: Check SabaLang dependency lock
+        run: python sabalang/scripts/check_dependencies.py
+      - name: Audit SabaLang dependencies
+        run: >-
+          pip-audit -r sabalang/requirements.lock.txt
+          --no-deps --disable-pip

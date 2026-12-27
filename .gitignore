@@ -15,6 +15,7 @@ data/
 *.db
 *.db-wal
 *.db-shm
+*.pre-sabalang-*.bak
 
 # 📌 ツール類
 .pytest_cache/

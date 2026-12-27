@@ -1,0 +1,1960 @@
+# 📌 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）SabaLang版
+# 💡 Python版（src/sabanpu/）と並行保持する置き換え候補です。
+# 💡 核は bump / up 成功の検知とリマインダー、設定コマンドです。
+# 💡 話題・歓迎・活動集計は任意モジュールで、envフラグ
+# 💡 （TOPIC_MODULE_ENABLED / WELCOME_MODULE_ENABLED /
+# 💡 ACTIVITY_MODULE_ENABLED、既定off）のときだけ動作します。
+# 💡 自動 bump、bumpへの報酬、個人ランキングは行いません。
+# 💡 掲示板Botの成功を記録し、次にできる時刻を知らせるだけです。
+import "parts/services.saba"
+import "parts/topics.saba"
+
+bot "鯖ばんぷ.ᐟ.ᐟ" {
+  # 💡 message_content は掲示板Botの成功検知、guild_members は
+  # 💡 歓迎・参加数に必要です。どちらも特権intentのため、
+  # 💡 開発者ポータル側でも有効化してください（Python版の
+  # 💡 ENABLE_*_INTENT と違い、SabaLang版は宣言が固定です）。
+  intents guilds, guild_members, guild_messages, message_content, guild_voice_states
+  timezone "Asia/Tokyo"
+  presence online playing "鯖ばんぷ.ᐟ.ᐟ（さばんぷ） | /sabanpu help"
+  env {
+    allow "TOPIC_MODULE_ENABLED", "WELCOME_MODULE_ENABLED", "ACTIVITY_MODULE_ENABLED"
+  }
+}
+
+# 📌 サーバーごとの保存領域
+# 💡 Python版 guild_settings / bump_state などの表に対応します。
+# 💡 対応表と変換は scripts/migrate_from_python.py を参照してください。
+store guild {
+  # ⚙️ 通知先・メンションロール・タイムゾーン（setup）
+  notification_channel_id: string default ""
+  mention_role_id: string default ""
+  timezone_name: string default "Asia/Tokyo"
+  # 🌙 静かな時間帯（quiet、HH:MM。空なら無効）
+  quiet_start: string default ""
+  quiet_end: string default ""
+  # 🐟 成功時のお礼と再通知設定（setup / reminder）
+  thank_you_enabled: boolean default false
+  reminder_repeat_minutes: number default 60
+  reminder_max_count: number default 3
+  # 🧩 掲示板サービス（カスタム定義と無効化一覧）
+  custom_services: dict default {}
+  disabled_services: dict default {}
+  # 🔄 bump状態（サービスキー→{last_at, next_at, reminder_count,
+  # 💡 last_reminder_at, snoozed_until}、時刻はepoch秒）
+  bump_state: dict default {}
+  # 📈 日別bump回数（サーバーの日付→回数。個人別は記録しません）
+  bump_daily: dict default {}
+  # 🤖 処理済みの掲示板成功メッセージ（重複検知の防止）
+  seen_board_messages: dict default {}
+  # 🔔 直近リマインダーのボタン対象（{keys, message_id, title, description}）
+  pending_reminder: dict default {}
+  # 💬 毎日の話題（topic-setup。envモジュール有効時のみ動作）
+  topic_channel_id: string default ""
+  topic_time: string default "20:00"
+  topic_enabled: boolean default false
+  last_topic_date: string default ""
+  topic_history: dict default {}
+  topic_cooldowns: dict default {}
+  # 👋 歓迎メッセージ（welcome-setup。envモジュール有効時のみ動作）
+  welcome_channel_id: string default ""
+  welcome_message: string default "\{user\} さん、\{server\} へようこそ.ᐟ.ᐟ まずは自己紹介や雑談から、自分のペースでどうぞ。"
+  welcome_enabled: boolean default false
+  # 📈 活動集計と週次レポート（activity。envモジュール有効時のみ動作）
+  activity_enabled: boolean default false
+  weekly_report_enabled: boolean default false
+  weekly_report_time: string default "09:00"
+  last_weekly_report_key: string default ""
+  activity_daily: dict default {}
+  activity_users: dict default {}
+  activity_channels: dict default {}
+  activity_hourly: dict default {}
+  vc_sessions: dict default {}
+  # 🧹 古い集計の整理をした日付
+  last_purge_date: string default ""
+}
+
+# 📌 環境変数の真偽値判定
+# 💡 on / true / 1 / yes（大文字・前後空白可）だけを有効とします
+fn flag_value(value: string) {
+  let flag = lower(trim(value))
+  return flag == "on" or flag == "true" or flag == "1" or flag == "yes"
+}
+
+# 💬 話題モジュールの有効判定（既定off）
+fn topic_module_enabled() {
+  return flag_value(env("TOPIC_MODULE_ENABLED", "off"))
+}
+
+# 👋 歓迎モジュールの有効判定（既定off）
+fn welcome_module_enabled() {
+  return flag_value(env("WELCOME_MODULE_ENABLED", "off"))
+}
+
+# 📈 活動集計モジュールの有効判定（既定off）
+fn activity_module_enabled() {
+  return flag_value(env("ACTIVITY_MODULE_ENABLED", "off"))
+}
+
+# 📌 管理者判定
+# 💡 サーバー主、administrator、manage_guild のいずれかです
+fn is_admin() {
+  if is_owner(author) {
+    return true
+  }
+  if has_permission(author, "administrator") {
+    return true
+  }
+  return has_permission(author, "manage_guild")
+}
+
+# 📌 埋め込み上限に収める切り詰め
+fn clip(text: string, max_len: number) {
+  if text == "" {
+    return "—"
+  }
+  return truncate_text(text, max_len)
+}
+
+# 📌 本人だけに見える埋め込み返信
+fn reply_notice(heading: string, body: string, hex_value: string) {
+  reply ephemeral {
+    embed {
+      title clip(heading, 200)
+      description clip(body, 3500)
+      color hex_value
+      footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+    }
+  }
+}
+
+# ⚠️ エラー返信
+fn reply_error(body: string) {
+  reply_notice("⚠️ できませんでした", body, "#ED4245")
+}
+
+# 📌 管理者確認（だめなら案内して false）
+fn guard_admin() {
+  if is_admin() {
+    return true
+  }
+  reply_error("サーバー管理権限が必要です。")
+  return false
+}
+
+# 📌 任意モジュール確認（envで無効なら案内して false）
+fn guard_module(enabled: boolean, module_label: string, env_name: string) {
+  if enabled {
+    return true
+  }
+  reply_error("{module_label}はこの配置では無効です。管理者が環境変数 {env_name}=on にすると使えます。")
+  return false
+}
+
+# 🕐 サーバーのタイムゾーン名（壊れた値では東京へ倒す）
+fn guild_timezone() {
+  let zone_name = trim(guild_store.timezone_name)
+  if zone_name == "" {
+    return "Asia/Tokyo"
+  }
+  try {
+    let probe = now(zone_name)
+    if probe.date != "" {
+      return zone_name
+    }
+  } catch error {
+    log "タイムゾーン {zone_name} を読めないため Asia/Tokyo を使います"
+  }
+  return "Asia/Tokyo"
+}
+
+# 🧪 タイムゾーン検証
+fn is_valid_timezone(zone_name: string) {
+  try {
+    let probe = now(trim(zone_name))
+    return probe.date != ""
+  } catch error {
+    return false
+  }
+}
+
+# 🕐 サーバー現地の現在日時
+fn local_now() {
+  return now(guild_timezone())
+}
+
+# 🕐 epoch秒をサーバー現地の日付にする
+fn local_date(epoch: number) {
+  return format_datetime(epoch, "%Y-%m-%d", guild_timezone())
+}
+
+# 🕐 HH:MM 形式の検証
+fn is_valid_clock(value: string) {
+  let text = trim(value)
+  if count(text) != 5 {
+    return false
+  }
+  if substring(text, 2, 3) != ":" {
+    return false
+  }
+  let hour_text = substring(text, 0, 2)
+  let minute_text = substring(text, 3, 5)
+  if not is_digits(hour_text) or not is_digits(minute_text) {
+    return false
+  }
+  let hour = parse_number(hour_text)
+  let minute = parse_number(minute_text)
+  return hour >= 0 and hour <= 23 and minute >= 0 and minute <= 59
+}
+
+# 🔢 数字だけの文字列か
+fn is_digits(text: string) {
+  if text == "" {
+    return false
+  }
+  let index = 0
+  while index < count(text) {
+    if not ("0123456789" contains substring(text, index, index + 1)) {
+      return false
+    }
+    index += 1
+  }
+  return true
+}
+
+# 🤖 Discord ID（17〜20桁の数字）か
+fn is_snowflake(text: string) {
+  let value = trim(text)
+  return count(value) >= 17 and count(value) <= 20 and is_digits(value)
+}
+
+# 🧩 サービスキーの検証（英小文字・数字・-・_ で2〜32文字）
+fn is_valid_service_key(key: string) {
+  if count(key) < 2 or count(key) > 32 {
+    return false
+  }
+  let allowed = "abcdefghijklmnopqrstuvwxyz0123456789_-"
+  let first_allowed = "abcdefghijklmnopqrstuvwxyz0123456789"
+  if not (first_allowed contains substring(key, 0, 1)) {
+    return false
+  }
+  let index = 1
+  while index < count(key) {
+    if not (allowed contains substring(key, index, index + 1)) {
+      return false
+    }
+    index += 1
+  }
+  return true
+}
+
+# 🎨 残り時間の表示（Python版 format_duration と同じ）
+fn format_duration(seconds: number) {
+  if seconds < 60 {
+    return "まもなく"
+  }
+  let minutes = floor_number((seconds + 59) / 60)
+  if minutes < 60 {
+    return "あと{minutes}分"
+  }
+  let hours = floor_number(minutes / 60)
+  let rest = minutes - hours * 60
+  if rest == 0 {
+    return "あと{hours}時間"
+  }
+  return "あと{hours}時間{rest}分"
+}
+
+# 🤖 Discord相対時刻表示
+fn discord_relative(epoch: number) {
+  let value = floor_number(epoch)
+  return "<t:{value}:R>"
+}
+
+# 🤖 Discord絶対時刻表示
+fn discord_absolute(epoch: number) {
+  let value = floor_number(epoch)
+  return "<t:{value}:F>"
+}
+
+# 📌 サービスが無効化されているか
+fn service_disabled(key: string) {
+  return dict_get(guild_store.disabled_services, key, false) == true
+}
+
+# 📌 全サービス一覧（組み込み＋カスタム）
+# 💡 include_disabled が false のときは無効化中を除きます
+fn all_services(include_disabled: boolean) {
+  let services = []
+  for service in builtin_services() {
+    if include_disabled or not service_disabled(dict_get(service, "key", "")) {
+      append(services, service)
+    }
+  }
+  let custom_keys = sorted_list(keys(guild_store.custom_services))
+  for key in custom_keys {
+    if not include_disabled and service_disabled(key) {
+      continue
+    }
+    let custom = dict_get(guild_store.custom_services, key, {})
+    let command_label = dict_get(custom, "command_label", "/up")
+    append(services, {
+        key: key,
+        label: dict_get(custom, "label", key),
+        bot_id: dict_get(custom, "bot_id", ""),
+        command_label: command_label,
+        command_names: [remove_prefix(command_label, "/")],
+        command_id: dict_get(custom, "command_id", ""),
+        cooldown_minutes: dict_get(custom, "cooldown_minutes", 120),
+        success_phrases: [dict_get(custom, "success_keyword", "")]
+      })
+  }
+  return services
+}
+
+# 📌 有効サービスをキーか表示名で引く
+fn find_service(value: string) {
+  for service in all_services(false) {
+    if dict_get(service, "key", "") == value or dict_get(service, "label", "") == value {
+      return service
+    }
+  }
+  return {}
+}
+
+# 📌 サービスキーの解決（無効化中も含む）
+fn resolve_service_key(value: string) {
+  for service in all_services(true) {
+    if dict_get(service, "key", "") == value or dict_get(service, "label", "") == value {
+      return dict_get(service, "key", "")
+    }
+  }
+  return ""
+}
+
+# 📌 組み込みサービスかどうか
+fn is_builtin_service(key: string) {
+  for service in builtin_services() {
+    if dict_get(service, "key", "") == key {
+      return true
+    }
+  }
+  return false
+}
+
+# 🤖 コマンドリンク表示（IDが無ければ通常表示）
+fn command_mention(service: dict) {
+  let command_id = dict_get(service, "command_id", "")
+  let names = dict_get(service, "command_names", [])
+  if command_id != "" and count(names) > 0 {
+    let first_name = names[0]
+    return "</{first_name}:{command_id}>"
+  }
+  let command_text = dict_get(service, "command_label", "/up")
+  return "`{command_text}`"
+}
+
+# 🤖 掲示板Botがサーバーにいるか
+# 💡 guild_members intent 前提でキャッシュから引きます
+fn service_present(service: dict) {
+  let board = find_member(guild, dict_get(service, "bot_id", ""))
+  return board exists
+}
+
+# 📌 テキストの正規化（大文字小文字と空白の揺れを吸収）
+fn normalize_text(text: string) {
+  let normalized = lower(text)
+  normalized = replace(normalized, " ", "")
+  normalized = replace(normalized, "　", "")
+  normalized = replace(normalized, "\n", "")
+  normalized = replace(normalized, "\t", "")
+  return normalized
+}
+
+# 📌 メッセージ本文と埋め込みの主要部を連結する
+fn message_full_text() {
+  let text = message.content
+  for embed_item in message.embeds {
+    text += "\n" + dict_get(embed_item, "title", "")
+    text += "\n" + dict_get(embed_item, "description", "")
+    let author_item = dict_get(embed_item, "author", {})
+    text += "\n" + dict_get(author_item, "name", "")
+    let footer_item = dict_get(embed_item, "footer", {})
+    text += "\n" + dict_get(footer_item, "text", "")
+    for field_item in dict_get(embed_item, "fields", []) {
+      text += "\n" + dict_get(field_item, "name", "")
+      text += "\n" + dict_get(field_item, "value", "")
+    }
+  }
+  return text
+}
+
+# 📌 成功判定（失敗表現を先に除き、成功表現を確認する）
+# 💡 Python版は interaction のコマンド名も見ますが、SabaLangでは
+# 💡 取得できないため、成功表現の一致だけで判定します。
+fn is_success_message(service: dict, text: string) {
+  let normalized = normalize_text(text)
+  if normalized == "" {
+    return false
+  }
+  for phrase in common_failure_phrases() {
+    if normalized contains normalize_text(phrase) {
+      return false
+    }
+  }
+  for phrase in dict_get(service, "success_phrases", []) {
+    if phrase != "" and normalized contains normalize_text(phrase) {
+      return true
+    }
+  }
+  return false
+}
+
+# 📝 bump成功の記録
+# 💡 次回可能時刻を更新し、日別回数を1つ増やします。
+# 💡 戻り値は新しい状態（{last_at, next_at, ...}）です。
+fn record_bump(service: dict, bumped_at: number) {
+  let key = dict_get(service, "key", "")
+  let cooldown = dict_get(service, "cooldown_minutes", 120)
+  let next_at = bumped_at + cooldown * 60
+  let states = guild_store.bump_state
+  let state = {
+    last_at: bumped_at,
+    next_at: next_at,
+    reminder_count: 0,
+    last_reminder_at: 0,
+    snoozed_until: 0
+  }
+  dict_set(states, key, state)
+  guild_store.bump_state = states
+  let daily = guild_store.bump_daily
+  let date_key = local_date(bumped_at)
+  dict_set(daily, date_key, dict_get(daily, date_key, 0) + 1)
+  guild_store.bump_daily = daily
+  return state
+}
+
+# 📌 直近7日のbump回数（今日を含む7日分）
+fn bump_count_7d() {
+  let total = 0
+  let offset = 0
+  while offset < 7 {
+    let date_key = local_date(timestamp() - offset * 86400)
+    total += dict_get(guild_store.bump_daily, date_key, 0)
+    offset += 1
+  }
+  return total
+}
+
+# 🤖 掲示板Botのメッセージ処理
+# 💡 成功表現に合うものだけを記録します。自動 bump はしません。
+fn handle_board_message() {
+  if guild_store.notification_channel_id == "" {
+    return
+  }
+  let candidates = []
+  for service in all_services(false) {
+    if dict_get(service, "bot_id", "") == author.id {
+      append(candidates, service)
+    }
+  }
+  if count(candidates) == 0 {
+    return
+  }
+  let text = message_full_text()
+  for service in candidates {
+    let matched = is_success_message(service, text)
+    log "board message: guild={guild.id} service={dict_get(service, \"key\", \"\")} matched={matched}"
+    if not matched {
+      continue
+    }
+    let seen = guild_store.seen_board_messages
+    if dict_has(seen, message.id) {
+      return
+    }
+    dict_set(seen, message.id, timestamp())
+    guild_store.seen_board_messages = seen
+    let bumped_at = timestamp()
+    try {
+      bumped_at = timestamp(message.created_at)
+    } catch error {
+      bumped_at = timestamp()
+    }
+    let state = record_bump(service, bumped_at)
+    try {
+      add_reaction message "🐟"
+    } catch error {
+      log "成功メッセージへのリアクションに失敗しました"
+    }
+    if guild_store.thank_you_enabled {
+      let next_at = dict_get(state, "next_at", 0)
+      let service_label = dict_get(service, "label", "")
+      try {
+        send channel {
+          embed {
+            title "ありがとう.ᐟ.ᐟ"
+            description "{service_label} を記録しました。次は {discord_relative(next_at)} です。"
+            color "#57F287"
+            footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+          }
+        }
+      } catch error {
+        log "お礼メッセージの送信に失敗しました: {error.message}"
+      }
+    }
+    return
+  }
+}
+
+# 🕐 静かな時間帯かどうか（日付をまたぐ指定にも対応）
+fn is_quiet_time() {
+  let start = guild_store.quiet_start
+  let finish = guild_store.quiet_end
+  if start == "" or finish == "" or start == finish {
+    return false
+  }
+  let current = substring(local_now().time, 0, 5)
+  if start < finish {
+    return current >= start and current < finish
+  }
+  return current >= start or current < finish
+}
+
+# 🕐 リマインダーが期限到来しているか
+# 💡 再通知は回数に応じて間隔を広げます（最大12時間）。
+# 💡 停滞時に通知が積み重ならないようにするためです。
+fn reminder_due(state: dict, now_epoch: number) {
+  let next_at = dict_get(state, "next_at", 0)
+  if next_at <= 0 or next_at > now_epoch {
+    return false
+  }
+  let reminder_count = dict_get(state, "reminder_count", 0)
+  if reminder_count >= guild_store.reminder_max_count {
+    return false
+  }
+  let snoozed_until = dict_get(state, "snoozed_until", 0)
+  if snoozed_until > now_epoch {
+    return false
+  }
+  let last_reminder_at = dict_get(state, "last_reminder_at", 0)
+  if last_reminder_at > 0 and reminder_count > 0 {
+    let backoff = guild_store.reminder_repeat_minutes
+    let doublings = reminder_count - 1
+    while doublings > 0 {
+      backoff = backoff * 2
+      doublings -= 1
+    }
+    if backoff > 720 {
+      backoff = 720
+    }
+    if last_reminder_at + backoff * 60 > now_epoch {
+      return false
+    }
+  }
+  return true
+}
+
+# 📨 リマインダー送信済みにする
+fn mark_reminder_sent(key: string, sent_at: number) {
+  let states = guild_store.bump_state
+  let state = dict_get(states, key, {})
+  if count(keys(state)) == 0 {
+    return
+  }
+  dict_set(state, "reminder_count", dict_get(state, "reminder_count", 0) + 1)
+  dict_set(state, "last_reminder_at", sent_at)
+  dict_set(state, "snoozed_until", 0)
+  dict_set(states, key, state)
+  guild_store.bump_state = states
+}
+
+# 🔔 次回お知らせの案内文
+fn reminder_notice_text(due_keys: list) {
+  let max_count = guild_store.reminder_max_count
+  let all_last = true
+  let shortest = 0
+  for key in due_keys {
+    let state = dict_get(guild_store.bump_state, key, {})
+    let reminder_count = dict_get(state, "reminder_count", 0)
+    if reminder_count + 1 < max_count {
+      all_last = false
+      let interval = guild_store.reminder_repeat_minutes
+      let doublings = reminder_count
+      while doublings > 0 {
+        interval = interval * 2
+        doublings -= 1
+      }
+      if shortest == 0 or interval < shortest {
+        shortest = interval
+      }
+    }
+  }
+  if all_last {
+    return "\n今回が最後のお知らせです。"
+  }
+  return "\n次回のお知らせは{format_duration(shortest * 60)}です（最大{max_count}回まで）。"
+}
+
+# 🔔 期限が来たリマインダーを送る
+# 💡 同じサーバー分は1通にまとめ、メンションは初回だけにします
+fn process_reminders() {
+  if guild_store.notification_channel_id == "" {
+    return
+  }
+  if is_quiet_time() {
+    return
+  }
+  let now_epoch = timestamp()
+  let due_services = []
+  let due_keys = []
+  for service in all_services(false) {
+    let key = dict_get(service, "key", "")
+    let state = dict_get(guild_store.bump_state, key, {})
+    if count(keys(state)) == 0 {
+      continue
+    }
+    if not reminder_due(state, now_epoch) {
+      continue
+    }
+    if not service_present(service) {
+      continue
+    }
+    append(due_services, service)
+    append(due_keys, key)
+  }
+  if count(due_services) == 0 {
+    return
+  }
+  let target = find_channel(guild, guild_store.notification_channel_id)
+  if not (target exists) {
+    log "通知先チャンネルが見つかりません: guild={guild.id}"
+    for key in due_keys {
+      mark_reminder_sent(key, now_epoch)
+    }
+    return
+  }
+  let first_time = false
+  for key in due_keys {
+    let state = dict_get(guild_store.bump_state, key, {})
+    if dict_get(state, "reminder_count", 0) == 0 {
+      first_time = true
+    }
+  }
+  let heading = ""
+  let body = ""
+  if count(due_services) == 1 {
+    let service = due_services[0]
+    let service_label = dict_get(service, "label", "")
+    let state = dict_get(guild_store.bump_state, due_keys[0], {})
+    let next_at = dict_get(state, "next_at", 0)
+    heading = "🐟 {service_label} ができます.ᐟ.ᐟ"
+    body = "できるときで大丈夫です。{command_mention(service)} をどうぞ。（{discord_relative(next_at)}から可能）\n無理に急がなくて大丈夫です。"
+  } else {
+    let lines = []
+    for service in due_services {
+      let key = dict_get(service, "key", "")
+      let state = dict_get(guild_store.bump_state, key, {})
+      let next_at = dict_get(state, "next_at", 0)
+      let service_label = dict_get(service, "label", "")
+      append(lines, "・**{service_label}**　{command_mention(service)}（{discord_relative(next_at)}から可能）")
+    }
+    let due_count = count(due_services)
+    heading = "🐟 {due_count}件の掲示板ができます.ᐟ.ᐟ"
+    body = join(lines, "\n") + "\nできるときで大丈夫です。無理に急がなくて大丈夫です。"
+  }
+  body += reminder_notice_text(due_keys)
+  let mention_role = find_role(guild, guild_store.mention_role_id)
+  let sent_id = ""
+  try {
+    if first_time and guild_store.mention_role_id != "" and mention_role exists {
+      let sent = send target {
+        content mention_role.mention
+        allow_mention mention_role
+        embed {
+          title clip(heading, 200)
+          description clip(body, 3500)
+          color "#57F287"
+          footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+        }
+        buttons {
+          button sabanpu_done "やったよ" style success persistent
+          button sabanpu_snooze_30 "30分あとで" style secondary persistent
+          button sabanpu_snooze_60 "1時間あとで" style secondary persistent
+          button sabanpu_stop "今回は止める" style danger persistent
+        }
+      }
+      sent_id = sent.id
+    } else {
+      let sent = send target {
+        embed {
+          title clip(heading, 200)
+          description clip(body, 3500)
+          color "#57F287"
+          footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+        }
+        buttons {
+          button sabanpu_done "やったよ" style success persistent
+          button sabanpu_snooze_30 "30分あとで" style secondary persistent
+          button sabanpu_snooze_60 "1時間あとで" style secondary persistent
+          button sabanpu_stop "今回は止める" style danger persistent
+        }
+      }
+      sent_id = sent.id
+    }
+  } catch error {
+    log "リマインダーの送信に失敗しました: guild={guild.id} {error.message}"
+  }
+  guild_store.pending_reminder = {
+    keys: due_keys,
+    message_id: sent_id,
+    title: heading,
+    description: body
+  }
+  for key in due_keys {
+    mark_reminder_sent(key, now_epoch)
+  }
+}
+
+# 📌 リマインダーボタンを操作できるか
+# 💡 管理者か、通知ロールを持つ人だけです
+fn can_operate_reminder() {
+  if is_admin() {
+    return true
+  }
+  if guild_store.mention_role_id == "" {
+    return false
+  }
+  let role = find_role(guild, guild_store.mention_role_id)
+  if role exists {
+    return author.has_role(role)
+  }
+  return false
+}
+
+# 📌 リマインダーボタンの共通処理
+# 💡 ボタンに対象を埋め込めないため、直近リマインダーの対象へ
+# 💡 作用します。古いお知らせのボタンは案内だけ返します。
+fn handle_reminder_button(action: string, snooze_minutes: number) {
+  guild_only
+  if not can_operate_reminder() {
+    reply ephemeral "このボタンは管理者か、通知ロールを持つ人が使えます。"
+    stop
+  }
+  let pending = guild_store.pending_reminder
+  let due_keys = dict_get(pending, "keys", [])
+  if count(due_keys) == 0 or dict_get(pending, "message_id", "") != message.id {
+    reply ephemeral "このお知らせは古いため操作できません。最新の状態は `/sabanpu status` で確認してください。"
+    stop
+  }
+  let reply_text = ""
+  if action == "snooze" {
+    let until = timestamp() + snooze_minutes * 60
+    let states = guild_store.bump_state
+    for key in due_keys {
+      let state = dict_get(states, key, {})
+      if count(keys(state)) > 0 {
+        dict_set(state, "snoozed_until", until)
+        dict_set(states, key, state)
+      }
+    }
+    guild_store.bump_state = states
+    reply_text = "{snooze_minutes}分あとに、もう一度お知らせします。"
+  }
+  if action == "stop" {
+    let states = guild_store.bump_state
+    for key in due_keys {
+      let state = dict_get(states, key, {})
+      if count(keys(state)) > 0 {
+        dict_set(state, "reminder_count", guild_store.reminder_max_count)
+        dict_set(state, "snoozed_until", 0)
+        dict_set(states, key, state)
+      }
+    }
+    guild_store.bump_state = states
+    reply_text = "今回は止めました。次に記録されたら再開します。"
+  }
+  if action == "done" {
+    # 📝 検知できなかった分を手動記録として扱います
+    let recorded = []
+    for key in due_keys {
+      let service = find_service(key)
+      if count(keys(service)) == 0 {
+        continue
+      }
+      record_bump(service, timestamp())
+      append(recorded, dict_get(service, "label", key))
+    }
+    if count(recorded) == 0 {
+      reply ephemeral "記録できるサービスがありませんでした。"
+      stop
+    }
+    reply_text = "記録しました: " + join(recorded, "、") + "。次回時刻からお知らせします。"
+  }
+  let pending_title = dict_get(pending, "title", "🐟 お知らせ")
+  let pending_body = dict_get(pending, "description", "")
+  guild_store.pending_reminder = {}
+  reply ephemeral reply_text
+  try {
+    edit_message message {
+      embed {
+        title clip(pending_title, 200)
+        description clip(pending_body, 3500)
+        color "#57F287"
+        footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+      }
+    }
+  } catch error {
+    log "リマインダーのボタン除去に失敗しました"
+  }
+}
+
+on button sabanpu_done {
+  guild_only
+  handle_reminder_button("done", 0)
+}
+
+on button sabanpu_snooze_30 {
+  guild_only
+  handle_reminder_button("snooze", 30)
+}
+
+on button sabanpu_snooze_60 {
+  guild_only
+  handle_reminder_button("snooze", 60)
+}
+
+on button sabanpu_stop {
+  guild_only
+  handle_reminder_button("stop", 0)
+}
+
+# 💬 最近使った話題ID（新しい順、最大20件）
+fn recent_topic_ids() {
+  return dict_get(guild_store.topic_history, "ids", [])
+}
+
+# 💬 話題を1件選ぶ（最近使ったものを避ける）
+fn choose_topic(category: string) {
+  let candidates = []
+  for topic in topic_catalog() {
+    if category == "" or dict_get(topic, "category", "") == category {
+      append(candidates, topic)
+    }
+  }
+  if count(candidates) == 0 {
+    candidates = topic_catalog()
+  }
+  let recent = recent_topic_ids()
+  let fresh = []
+  for topic in candidates {
+    if not (recent contains dict_get(topic, "id", "")) {
+      append(fresh, topic)
+    }
+  }
+  if count(fresh) > 0 {
+    return random_choice(fresh)
+  }
+  return random_choice(candidates)
+}
+
+# 💬 話題使用の記録（直近20件だけ残す）
+fn record_topic(topic_id: string) {
+  let ids = [topic_id]
+  for existing in recent_topic_ids() {
+    if count(ids) < 20 and existing != topic_id {
+      append(ids, existing)
+    }
+  }
+  guild_store.topic_history = {ids: ids}
+}
+
+# 💬 話題埋め込みの本文
+fn topic_body(topic: dict) {
+  let topic_text = dict_get(topic, "text", "")
+  let category = dict_get(topic, "category", "")
+  return "**{topic_text}**\n\n答えは短くても、眺めるだけでも大丈夫です。\n\nカテゴリ: {category}"
+}
+
+# 💬 毎日の話題処理
+# 💡 設定時刻を過ぎたら1日1回だけ出します
+fn process_topics() {
+  if not topic_module_enabled() {
+    return
+  }
+  if not guild_store.topic_enabled or guild_store.topic_channel_id == "" {
+    return
+  }
+  let local = local_now()
+  if guild_store.last_topic_date == local.date {
+    return
+  }
+  if substring(local.time, 0, 5) < guild_store.topic_time {
+    return
+  }
+  guild_store.last_topic_date = local.date
+  let target = find_channel(guild, guild_store.topic_channel_id)
+  if not (target exists) {
+    log "話題チャンネルが見つかりません: guild={guild.id}"
+    return
+  }
+  let topic = choose_topic("")
+  record_topic(dict_get(topic, "id", ""))
+  try {
+    send target {
+      embed {
+        title "💬 今日の話題"
+        description clip(topic_body(topic), 3500)
+        color "#EB459E"
+        footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+      }
+    }
+  } catch error {
+    log "話題の送信に失敗しました: guild={guild.id} {error.message}"
+  }
+}
+
+# 👋 歓迎文の置換（\{user\} \{server\} \{count\}）
+fn render_welcome_text(text: string) {
+  let rendered = replace(text, "\{user\}", member.mention)
+  rendered = replace(rendered, "\{server\}", guild.name)
+  let count_text = "{guild.member_count}"
+  rendered = replace(rendered, "\{count\}", count_text)
+  return rendered
+}
+
+# 📈 日別集計の1日分を取り出す
+fn activity_day(date_key: string) {
+  return dict_get(guild_store.activity_daily, date_key, {})
+}
+
+# 📈 日別集計へ加算する
+fn add_activity(date_key: string, field_name: string, amount: number) {
+  let daily = guild_store.activity_daily
+  let day = dict_get(daily, date_key, {})
+  dict_set(day, field_name, dict_get(day, field_name, 0) + amount)
+  dict_set(daily, date_key, day)
+  guild_store.activity_daily = daily
+}
+
+# 📈 メッセージ活動の記録（本文は保存せず件数だけ）
+fn record_message_activity() {
+  let local = local_now()
+  let date_key = local.date
+  add_activity(date_key, "messages", 1)
+  let users = guild_store.activity_users
+  let day_users = dict_get(users, date_key, {})
+  dict_set(day_users, author.id, dict_get(day_users, author.id, 0) + 1)
+  dict_set(users, date_key, day_users)
+  guild_store.activity_users = users
+  let channels = guild_store.activity_channels
+  let day_channels = dict_get(channels, date_key, {})
+  dict_set(day_channels, channel.id, dict_get(day_channels, channel.id, 0) + 1)
+  dict_set(channels, date_key, day_channels)
+  guild_store.activity_channels = channels
+  let hourly = guild_store.activity_hourly
+  let day_hours = dict_get(hourly, date_key, {})
+  let hour_key = "{local.hour}"
+  dict_set(day_hours, hour_key, dict_get(day_hours, hour_key, 0) + 1)
+  dict_set(hourly, date_key, day_hours)
+  guild_store.activity_hourly = hourly
+}
+
+# 📈 期間の日付一覧（今日から offset 日前を起点に days 日分、新しい順）
+fn report_dates(start_offset: number, days: number) {
+  let dates = []
+  let index = 0
+  while index < days {
+    append(dates, local_date(timestamp() - (start_offset + index) * 86400))
+    index += 1
+  }
+  return dates
+}
+
+# 📈 期間集計
+# 💡 戻り値は {messages, active_users, joins, voice_minutes,
+# 💡 bumps, top_channel_id, top_channel_count, peak_hour,
+# 💡 peak_hour_count, start_date, end_date} です。
+fn activity_report(start_offset: number, days: number) {
+  let dates = report_dates(start_offset, days)
+  let messages = 0
+  let joins = 0
+  let voice_minutes = 0
+  let bumps = 0
+  let active = {}
+  let channel_totals = {}
+  let hour_totals = {}
+  for date_key in dates {
+    let day = activity_day(date_key)
+    messages += dict_get(day, "messages", 0)
+    joins += dict_get(day, "joins", 0)
+    voice_minutes += dict_get(day, "voice_minutes", 0)
+    bumps += dict_get(guild_store.bump_daily, date_key, 0)
+    let day_users = dict_get(guild_store.activity_users, date_key, {})
+    for user_id in keys(day_users) {
+      dict_set(active, user_id, true)
+    }
+    let day_channels = dict_get(guild_store.activity_channels, date_key, {})
+    for channel_id, amount in day_channels {
+      dict_set(channel_totals, channel_id, dict_get(channel_totals, channel_id, 0) + amount)
+    }
+    let day_hours = dict_get(guild_store.activity_hourly, date_key, {})
+    for hour_key, amount in day_hours {
+      dict_set(hour_totals, hour_key, dict_get(hour_totals, hour_key, 0) + amount)
+    }
+  }
+  let top_channel_id = ""
+  let top_channel_count = 0
+  for channel_id in sorted_list(keys(channel_totals)) {
+    let amount = dict_get(channel_totals, channel_id, 0)
+    if amount > top_channel_count {
+      top_channel_count = amount
+      top_channel_id = channel_id
+    }
+  }
+  let peak_hour = -1
+  let peak_hour_count = 0
+  for hour_key in keys(hour_totals) {
+    let amount = dict_get(hour_totals, hour_key, 0)
+    let hour = parse_number(hour_key)
+    if amount > peak_hour_count or (amount == peak_hour_count and hour < peak_hour) {
+      peak_hour_count = amount
+      peak_hour = hour
+    }
+  }
+  return {
+    messages: messages,
+    active_users: count(keys(active)),
+    joins: joins,
+    voice_minutes: voice_minutes,
+    bumps: bumps,
+    top_channel_id: top_channel_id,
+    top_channel_count: top_channel_count,
+    peak_hour: peak_hour,
+    peak_hour_count: peak_hour_count,
+    start_date: dates[count(dates) - 1],
+    end_date: dates[0]
+  }
+}
+
+# 📈 増減表示
+fn delta_text(current: number, previous: number) {
+  if previous == 0 {
+    return "前期間の記録なし"
+  }
+  let diff = current - previous
+  let percent = round_number(diff * 100 / previous)
+  if diff > 0 {
+    return "前期間比 +{diff}（+{percent}%）"
+  }
+  return "前期間比 {diff}（{percent}%）"
+}
+
+# 📈 活動レポート本文（個人を競わせず全体の流れだけ）
+fn report_body(current: dict, previous: dict) {
+  let start_date = dict_get(current, "start_date", "")
+  let end_date = dict_get(current, "end_date", "")
+  let messages = dict_get(current, "messages", 0)
+  let active_users = dict_get(current, "active_users", 0)
+  let joins = dict_get(current, "joins", 0)
+  let voice_minutes = dict_get(current, "voice_minutes", 0)
+  let voice_hours = floor_number(voice_minutes / 60)
+  let voice_rest = voice_minutes - voice_hours * 60
+  let bumps = dict_get(current, "bumps", 0)
+  let body = "{start_date} 〜 {end_date}\n\n"
+  body += "**メッセージ**　{messages}件（{delta_text(messages, dict_get(previous, \"messages\", 0))}）\n"
+  body += "**発言した人**　{active_users}人（{delta_text(active_users, dict_get(previous, \"active_users\", 0))}）\n"
+  body += "**新規参加**　{joins}人\n"
+  body += "**VC 合計**　{voice_hours}時間{voice_rest}分\n"
+  body += "**bump / up**　{bumps}回"
+  let peak_hour = dict_get(current, "peak_hour", -1)
+  if peak_hour >= 0 {
+    body += "\n**にぎわう時間**　{peak_hour}時台（{dict_get(current, \"peak_hour_count\", 0)}件）"
+  }
+  let top_channel_id = dict_get(current, "top_channel_id", "")
+  if top_channel_id != "" {
+    body += "\n**よく使われた場所**　<#{top_channel_id}>"
+  }
+  let suggestion = "今のペースを保ちながら、週に1回だけ新しい話題や募集を置くのがおすすめです。"
+  if messages < dict_get(previous, "messages", 0) {
+    suggestion = "話題投下の時刻を、にぎわう時間帯へ寄せると届きやすくなります。"
+  }
+  if active_users <= 2 {
+    suggestion = "少人数でも答えやすい二択の話題が合いそうです。"
+  }
+  if messages == 0 {
+    suggestion = "まずは `/sabanpu topic` を、人がいる時間に1つ置くのがおすすめです。"
+  }
+  body += "\n\n**次の一手**\n・{suggestion}"
+  return body
+}
+
+# 📈 週次レポート処理（月曜の設定時刻に前週分を出す）
+fn process_weekly_reports() {
+  if not activity_module_enabled() {
+    return
+  }
+  if not guild_store.activity_enabled or not guild_store.weekly_report_enabled {
+    return
+  }
+  if guild_store.notification_channel_id == "" {
+    return
+  }
+  let local = local_now()
+  if local.weekday != 1 {
+    return
+  }
+  if substring(local.time, 0, 5) < guild_store.weekly_report_time {
+    return
+  }
+  # 💡 週のキーは月曜の日付です（Python版のISO週表記は変換時にそろえます）
+  if guild_store.last_weekly_report_key == local.date {
+    return
+  }
+  guild_store.last_weekly_report_key = local.date
+  let target = find_channel(guild, guild_store.notification_channel_id)
+  if not (target exists) {
+    return
+  }
+  let current = activity_report(1, 7)
+  let previous = activity_report(8, 7)
+  try {
+    send target {
+      embed {
+        title "📈 {guild.name} の活動レポート"
+        description clip(report_body(current, previous), 3500)
+        color "#409CFF"
+        footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+      }
+    }
+  } catch error {
+    log "週次レポートの送信に失敗しました: guild={guild.id} {error.message}"
+  }
+}
+
+# 🧹 古い記録の整理
+# 💡 個人に紐づく集計は62日、日別合計とbump回数は400日で整理します。
+# 💡 （Python版は個人集計90日。storeの辞書上限に収めるため短くし、
+# 💡 レポートの前期間比較に必要な60日は確保しています。）
+fn purge_old_data() {
+  let today = local_now().date
+  if guild_store.last_purge_date == today {
+    return
+  }
+  guild_store.last_purge_date = today
+  let detail_cutoff = local_date(timestamp() - 62 * 86400)
+  let daily_cutoff = local_date(timestamp() - 400 * 86400)
+  let users = guild_store.activity_users
+  for date_key in keys(users) {
+    if date_key < detail_cutoff {
+      dict_remove(users, date_key)
+    }
+  }
+  guild_store.activity_users = users
+  let channels = guild_store.activity_channels
+  for date_key in keys(channels) {
+    if date_key < detail_cutoff {
+      dict_remove(channels, date_key)
+    }
+  }
+  guild_store.activity_channels = channels
+  let hourly = guild_store.activity_hourly
+  for date_key in keys(hourly) {
+    if date_key < detail_cutoff {
+      dict_remove(hourly, date_key)
+    }
+  }
+  guild_store.activity_hourly = hourly
+  let daily = guild_store.activity_daily
+  for date_key in keys(daily) {
+    if date_key < daily_cutoff {
+      dict_remove(daily, date_key)
+    }
+  }
+  guild_store.activity_daily = daily
+  let bumps = guild_store.bump_daily
+  for date_key in keys(bumps) {
+    if date_key < daily_cutoff {
+      dict_remove(bumps, date_key)
+    }
+  }
+  guild_store.bump_daily = bumps
+  let seen = guild_store.seen_board_messages
+  let seen_cutoff = timestamp() - 7 * 86400
+  for message_id, seen_at in seen {
+    if seen_at < seen_cutoff {
+      dict_remove(seen, message_id)
+    }
+  }
+  guild_store.seen_board_messages = seen
+  let cooldowns = guild_store.topic_cooldowns
+  for user_id, used_at in cooldowns {
+    if timestamp() - used_at >= 60 {
+      dict_remove(cooldowns, user_id)
+    }
+  }
+  guild_store.topic_cooldowns = cooldowns
+}
+
+# 🚀 接続完了
+on ready {
+  log "鯖ばんぷ.ᐟ.ᐟ（さばんぷ）が起動しました"
+}
+
+# 📨 メッセージ受信
+# 💡 掲示板Botは成功検知へ、人間は活動集計へ振り分けます
+on message {
+  if author.bot {
+    handle_board_message()
+    stop
+  }
+  if not activity_module_enabled() or not guild_store.activity_enabled {
+    stop
+  }
+  record_message_activity()
+}
+
+# 📨 編集されたメッセージ
+# 💡 後から成功文が付く掲示板Botに対応します
+on message_edit {
+  if author.bot {
+    handle_board_message()
+  }
+}
+
+# 👤 メンバー参加
+# 💡 参加数と歓迎メッセージを処理します
+on member_join {
+  if activity_module_enabled() and guild_store.activity_enabled {
+    add_activity(local_now().date, "joins", 1)
+  }
+  if not welcome_module_enabled() {
+    stop
+  }
+  if not guild_store.welcome_enabled or guild_store.welcome_channel_id == "" {
+    stop
+  }
+  let target = find_channel(guild, guild_store.welcome_channel_id)
+  if not (target exists) {
+    stop
+  }
+  try {
+    send target {
+      content clip(render_welcome_text(guild_store.welcome_message), 1900)
+      allow_mention member
+    }
+  } catch error {
+    log "歓迎メッセージの送信に失敗しました: guild={guild.id} {error.message}"
+  }
+}
+
+# 🔄 VC状態変化
+# 💡 個人別ではなく全体のVC分数を集計します
+on voice_state {
+  if member.bot {
+    stop
+  }
+  if not activity_module_enabled() or not guild_store.activity_enabled {
+    let sessions = guild_store.vc_sessions
+    if dict_has(sessions, member.id) {
+      dict_remove(sessions, member.id)
+      guild_store.vc_sessions = sessions
+    }
+    stop
+  }
+  let sessions = guild_store.vc_sessions
+  if before.channel == none and after.channel exists {
+    dict_set(sessions, member.id, timestamp())
+    guild_store.vc_sessions = sessions
+  }
+  if before.channel exists and after.channel == none {
+    let started = dict_get(sessions, member.id, 0)
+    if started > 0 {
+      dict_remove(sessions, member.id)
+      guild_store.vc_sessions = sessions
+      let minutes = floor_number((timestamp() - started) / 60)
+      if minutes > 0 {
+        add_activity(local_now().date, "voice_minutes", minutes)
+      }
+    }
+  }
+}
+
+# 🔧 定期処理（1分ごと。Python版は30秒ごと）
+schedule sabanpu_tick {
+  every 1 minutes
+  process_reminders()
+  process_topics()
+  process_weekly_reports()
+  purge_old_data()
+}
+
+# 📌 サービス候補（有効なもの）
+fn service_choices_enabled(current: string) {
+  let found = []
+  let needle = lower(current)
+  for service in all_services(false) {
+    let key = dict_get(service, "key", "")
+    let service_label = dict_get(service, "label", "")
+    if lower(key) contains needle or lower(service_label) contains needle {
+      append(found, {name: "{service_label}（{key}）", value: key})
+    }
+  }
+  return found
+}
+
+# 📌 サービス候補（無効化中も含む）
+fn service_choices_all(current: string) {
+  let found = []
+  let needle = lower(current)
+  for service in all_services(true) {
+    let key = dict_get(service, "key", "")
+    let service_label = dict_get(service, "label", "")
+    if lower(key) contains needle or lower(service_label) contains needle {
+      append(found, {name: "{service_label}（{key}）", value: key})
+    }
+  }
+  return found
+}
+
+# 📌 /sabanpu コマンド群
+command_group sabanpu {
+  description "鯖ばんぷ.ᐟ.ᐟ（さばんぷ）の設定と状態確認"
+  guild_only
+
+  # 📌 ヘルプ
+  command help {
+    description "使い方を表示します"
+    reply ephemeral {
+      embed {
+        title "🐟 鯖ばんぷ.ᐟ.ᐟ"
+        description "サーバーの活発化を、無理のないペースで支援します.ᐟ.ᐟ\n自動 bump や、bump への報酬付与は行いません。\n\n**みんな向け**\n`/sabanpu status` 次に bump / up できる時刻\n`/sabanpu topic` 会話のきっかけを1つ出す\n`/sabanpu privacy` 保存する情報の説明\n`/sabanpu forget-me` 自分の活動集計を消す\n\n**管理者向け**\n`/sabanpu setup` 通知先とメンションロールを設定\n`/sabanpu quiet` 夜間など通知しない時間帯\n`/sabanpu topic-setup` 毎日の話題投下\n`/sabanpu welcome-setup` 歓迎メッセージ\n`/sabanpu activity` 活動集計と週次レポート\n`/sabanpu report` 活動レポートを見る"
+        color "#409CFF"
+        footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+      }
+    }
+  }
+
+  # ⚙️ 初期設定
+  command setup {
+    description "通知先チャンネルとロールを設定します"
+    permission manage_guild
+    option channel: text_channel {
+      description "bump / up の通知先チャンネル"
+      required
+    }
+    option mention_role: role {
+      description "通知時にメンションするロール（任意）"
+    }
+    option clear_mention_role: boolean {
+      description "メンションロールを解除する"
+    }
+    option timezone_name: string {
+      description "タイムゾーン（例: Asia/Tokyo）"
+      max_length 64
+    }
+    option thank_you: boolean {
+      description "成功時に短いお礼メッセージを出す"
+    }
+    if not guard_admin() {
+      stop
+    }
+    if timezone_name exists and trim(timezone_name) != "" and not is_valid_timezone(timezone_name) {
+      reply_error("タイムゾーンは Asia/Tokyo のような IANA 名で指定してください。")
+      stop
+    }
+    guild_store.notification_channel_id = channel.id
+    if clear_mention_role exists and clear_mention_role {
+      guild_store.mention_role_id = ""
+    }
+    if not (clear_mention_role exists and clear_mention_role) and mention_role exists {
+      guild_store.mention_role_id = mention_role.id
+    }
+    if timezone_name exists and trim(timezone_name) != "" {
+      guild_store.timezone_name = trim(timezone_name)
+    }
+    if thank_you exists {
+      guild_store.thank_you_enabled = thank_you
+    }
+    let body = "通知先を {channel.mention} に設定しました.ᐟ.ᐟ\nタイムゾーン: `{guild_store.timezone_name}`\n掲示板Botの成功を記録し、次にできる時刻にお知らせします。"
+    if mention_role exists and not mention_role.mentionable {
+      body += "\n\n・指定ロールがメンション可能になっていないため、通知が届かない場合があります。ロール設定で「誰でもこのロールにメンションできる」を有効にしてください。"
+    }
+    reply_notice("🐟 設定できました", body, "#57F287")
+  }
+
+  # 🧪 状態確認
+  command status {
+    description "次に bump / up できる時刻を表示します"
+    let lines = []
+    let any_ready = false
+    let now_epoch = timestamp()
+    for service in all_services(false) {
+      let key = dict_get(service, "key", "")
+      let service_label = dict_get(service, "label", "")
+      let state = dict_get(guild_store.bump_state, key, {})
+      # 💡 在籍している掲示板と、記録のある掲示板だけ表示します
+      if not service_present(service) and count(keys(state)) == 0 {
+        continue
+      }
+      let next_at = dict_get(state, "next_at", 0)
+      if next_at <= 0 {
+        append(lines, "**{service_label}**　未記録\n　{command_mention(service)} を実行すると記録します。")
+      }
+      if next_at > 0 and next_at <= now_epoch {
+        any_ready = true
+        append(lines, "**{service_label}**　今できます.ᐟ.ᐟ\n　{command_mention(service)}")
+      }
+      if next_at > now_epoch {
+        append(lines, "**{service_label}**　{format_duration(next_at - now_epoch)}\n　次回 {discord_absolute(next_at)}（{discord_relative(next_at)}）")
+      }
+    }
+    if count(lines) == 0 {
+      append(lines, "有効な掲示板サービスがありません。")
+    }
+    let body = join(lines, "\n\n")
+    body += "\n\n**直近7日**\n全体で {bump_count_7d()} 回記録されています。"
+    if guild_store.notification_channel_id == "" {
+      body += "\n\n**通知先**\n未設定です。管理者が `/sabanpu setup` で設定してください。"
+    }
+    let heading_color = "#409CFF"
+    if any_ready {
+      heading_color = "#57F287"
+    }
+    reply {
+      embed {
+        title "🐟 ばんぷ状況"
+        description clip(body, 3500)
+        color heading_color
+        footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+      }
+    }
+  }
+
+  # 📝 手動記録
+  command record {
+    description "bump / up の成功を手動で記録します"
+    permission manage_guild
+    option service: string {
+      description "記録する掲示板サービス"
+      required
+      autocomplete service_choices_enabled
+    }
+    if not guard_admin() {
+      stop
+    }
+    let definition = find_service(service)
+    if count(keys(definition)) == 0 {
+      reply_error("そのサービスは見つからないか、無効です。")
+      stop
+    }
+    let state = record_bump(definition, timestamp())
+    let next_at = dict_get(state, "next_at", 0)
+    let service_label = dict_get(definition, "label", "")
+    reply_notice("🐟 記録しました", "{service_label} の次回は {discord_absolute(next_at)} です。", "#57F287")
+  }
+
+  # 📌 サービス一覧
+  command service-list {
+    description "掲示板サービスの一覧を表示します"
+    permission manage_guild
+    if not guard_admin() {
+      stop
+    }
+    let lines = []
+    for service in all_services(true) {
+      let key = dict_get(service, "key", "")
+      let service_label = dict_get(service, "label", "")
+      let command_label = dict_get(service, "command_label", "")
+      let cooldown = dict_get(service, "cooldown_minutes", 0)
+      let bot_id = dict_get(service, "bot_id", "")
+      let mark = "✅"
+      if service_disabled(key) {
+        mark = "⏸️"
+      }
+      append(lines, "{mark} **{service_label}**（`{key}`）\n　{command_label} / {cooldown}分 / Bot ID `{bot_id}`")
+    }
+    reply_notice("🐟 掲示板サービス", join(lines, "\n\n"), "#409CFF")
+  }
+
+  # 📌 カスタムサービス追加
+  command service-add {
+    description "別の掲示板 Bot を追加します"
+    permission manage_guild
+    option key: string {
+      description "英小文字・数字・-・_ のキー"
+      required
+      max_length 32
+    }
+    option label: string {
+      description "表示名"
+      required
+      min_length 1
+      max_length 50
+    }
+    option bot_id: string {
+      description "掲示板 Bot のユーザー ID"
+      required
+      max_length 20
+    }
+    option command_label: string {
+      description "案内するコマンド（例: /up）"
+      required
+      min_length 1
+      max_length 50
+    }
+    option cooldown_minutes: integer {
+      description "次回までの分数"
+      required
+      min 5
+      max 10080
+    }
+    option success_keyword: string {
+      description "成功メッセージに含まれる言葉"
+      required
+      min_length 2
+      max_length 100
+    }
+    option command_id: string {
+      description "コマンドリンク用のコマンド ID（任意）"
+      max_length 20
+    }
+    if not guard_admin() {
+      stop
+    }
+    if not is_valid_service_key(key) {
+      reply_error("キーは英小文字・数字・-・_ で2〜32文字にしてください。")
+      stop
+    }
+    if not is_snowflake(bot_id) {
+      reply_error("Bot ID は17〜20桁の数字で指定してください。")
+      stop
+    }
+    if is_builtin_service(key) {
+      reply_error("組み込みサービスと同じキーは使えません。")
+      stop
+    }
+    if command_id exists and trim(command_id) != "" and not is_snowflake(command_id) {
+      reply_error("コマンド ID は17〜20桁の数字で指定してください。")
+      stop
+    }
+    let custom = guild_store.custom_services
+    if dict_has(custom, key) {
+      reply_error("そのキーはすでに使われています。")
+      stop
+    }
+    if count(keys(custom)) >= 10 {
+      reply_error("カスタムサービスは10件までです。")
+      stop
+    }
+    let saved_command_id = ""
+    if command_id exists {
+      saved_command_id = trim(command_id)
+    }
+    dict_set(custom, key, {
+        label: label,
+        bot_id: trim(bot_id),
+        command_label: command_label,
+        cooldown_minutes: cooldown_minutes,
+        success_keyword: success_keyword,
+        command_id: saved_command_id
+      })
+    guild_store.custom_services = custom
+    reply_notice("🐟 追加しました", "{label}（`{key}`）を監視対象にしました。", "#57F287")
+  }
+
+  # 📌 カスタムサービス削除
+  command service-remove {
+    description "追加した掲示板サービスを削除します"
+    permission manage_guild
+    option service: string {
+      description "削除するサービスキー"
+      required
+      autocomplete service_choices_all
+    }
+    if not guard_admin() {
+      stop
+    }
+    let key = resolve_service_key(service)
+    if key != "" and is_builtin_service(key) {
+      reply_error("組み込みサービスは削除できません。`/sabanpu service-toggle` で無効化してください。")
+      stop
+    }
+    let custom = guild_store.custom_services
+    if key == "" or not dict_has(custom, key) {
+      reply_error("そのサービスはありません。")
+      stop
+    }
+    dict_remove(custom, key)
+    guild_store.custom_services = custom
+    let states = guild_store.bump_state
+    dict_remove(states, key)
+    guild_store.bump_state = states
+    let disabled_map = guild_store.disabled_services
+    dict_remove(disabled_map, key)
+    guild_store.disabled_services = disabled_map
+    reply_notice("🐟 削除しました", "`{service}` を削除しました。", "#409CFF")
+  }
+
+  # 📌 サービス有効・無効
+  command service-toggle {
+    description "掲示板サービスの通知を切り替えます"
+    permission manage_guild
+    option service: string {
+      description "切り替えるサービス"
+      required
+      autocomplete service_choices_all
+    }
+    option enabled: boolean {
+      description "有効にするか"
+      required
+    }
+    if not guard_admin() {
+      stop
+    }
+    let key = resolve_service_key(service)
+    if key == "" {
+      reply_error("そのサービスはありません。")
+      stop
+    }
+    let disabled_map = guild_store.disabled_services
+    if enabled {
+      dict_remove(disabled_map, key)
+    }
+    if not enabled {
+      dict_set(disabled_map, key, true)
+    }
+    guild_store.disabled_services = disabled_map
+    let state_text = "無効"
+    if enabled {
+      state_text = "有効"
+    }
+    reply_notice("🐟 切り替えました", "`{key}` を{state_text}にしました。", "#57F287")
+  }
+
+  # 🕐 静かな時間帯
+  command quiet {
+    description "通知しない時間帯を設定します"
+    permission manage_guild
+    option start: string {
+      description "開始時刻 HH:MM（未指定で解除）"
+      max_length 5
+    }
+    option end: string {
+      description "終了時刻 HH:MM（未指定で解除）"
+      max_length 5
+    }
+    if not guard_admin() {
+      stop
+    }
+    let has_start = start exists and trim(start) != ""
+    let has_end = end exists and trim(end) != ""
+    if has_start != has_end {
+      reply_error("開始と終了は両方指定してください。")
+      stop
+    }
+    if has_start and has_end {
+      if not is_valid_clock(start) or not is_valid_clock(end) {
+        reply_error("時刻は HH:MM 形式で指定してください。")
+        stop
+      }
+      if trim(start) == trim(end) {
+        reply_error("開始と終了は別の時刻にしてください。")
+        stop
+      }
+      guild_store.quiet_start = trim(start)
+      guild_store.quiet_end = trim(end)
+      reply_notice("🌙 静かな時間帯", "{guild_store.quiet_start}〜{guild_store.quiet_end} は通知しません。", "#57F287")
+      stop
+    }
+    guild_store.quiet_start = ""
+    guild_store.quiet_end = ""
+    reply_notice("🌙 静かな時間帯", "静かな時間帯を解除しました。", "#57F287")
+  }
+
+  # ⚙️ 再通知設定
+  command reminder {
+    description "再通知の間隔と上限を設定します"
+    permission manage_guild
+    option repeat_minutes: integer {
+      description "再通知までの分数"
+      required
+      min 15
+      max 1440
+    }
+    option max_count: integer {
+      description "1回分につき通知する最大回数"
+      required
+      min 1
+      max 10
+    }
+    if not guard_admin() {
+      stop
+    }
+    guild_store.reminder_repeat_minutes = repeat_minutes
+    guild_store.reminder_max_count = max_count
+    reply_notice("🐟 再通知設定", "{repeat_minutes}分ごとに、最大{max_count}回まで通知します。", "#57F287")
+  }
+
+  # 💬 話題を出す
+  command topic {
+    description "会話のきっかけを1つ出します"
+    option category: string {
+      description "話題のカテゴリ（任意）"
+      choices {
+        choice "雑談" "雑談"
+        choice "日常" "日常"
+        choice "ゲーム" "ゲーム"
+        choice "創作" "創作"
+        choice "二択" "二択"
+        choice "週末" "週末"
+      }
+    }
+    if not guard_module(topic_module_enabled(), "話題", "TOPIC_MODULE_ENABLED") {
+      stop
+    }
+    let cooldowns = guild_store.topic_cooldowns
+    let last_used = dict_get(cooldowns, author.id, 0)
+    if last_used > 0 and timestamp() - last_used < 60 {
+      reply_error("話題は1分に1回までです。少しだけ待ってください。")
+      stop
+    }
+    dict_set(cooldowns, author.id, timestamp())
+    guild_store.topic_cooldowns = cooldowns
+    let category_name = ""
+    if category exists {
+      category_name = category
+    }
+    let topic = choose_topic(category_name)
+    record_topic(dict_get(topic, "id", ""))
+    reply {
+      embed {
+        title "💬 今日の話題"
+        description clip(topic_body(topic), 3500)
+        color "#EB459E"
+        footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+      }
+    }
+  }
+
+  # ⚙️ 毎日の話題設定
+  command topic-setup {
+    description "毎日の話題投下を設定します"
+    permission manage_guild
+    option enabled: boolean {
+      description "有効にするか"
+      required
+    }
+    option channel: text_channel {
+      description "話題を出すチャンネル"
+    }
+    option time: string {
+      description "出す時刻 HH:MM"
+      max_length 5
+    }
+    if not guard_admin() {
+      stop
+    }
+    if not guard_module(topic_module_enabled(), "話題", "TOPIC_MODULE_ENABLED") {
+      stop
+    }
+    if time exists and trim(time) != "" and not is_valid_clock(time) {
+      reply_error("時刻は HH:MM 形式で指定してください。")
+      stop
+    }
+    let channel_id = guild_store.topic_channel_id
+    if channel exists {
+      channel_id = channel.id
+    }
+    if enabled and channel_id == "" {
+      reply_error("話題を出すチャンネルを指定してください。")
+      stop
+    }
+    guild_store.topic_enabled = enabled
+    if channel exists {
+      guild_store.topic_channel_id = channel.id
+    }
+    if time exists and trim(time) != "" {
+      guild_store.topic_time = trim(time)
+    }
+    if enabled {
+      reply_notice("💬 毎日の話題", "毎日 {guild_store.topic_time} に話題を出します。", "#57F287")
+      stop
+    }
+    reply_notice("💬 毎日の話題", "毎日の話題投下を止めました。", "#57F287")
+  }
+
+  # ⚙️ 歓迎設定
+  command welcome-setup {
+    description "歓迎メッセージを設定します"
+    permission manage_guild
+    option enabled: boolean {
+      description "有効にするか"
+      required
+    }
+    option channel: text_channel {
+      description "歓迎メッセージのチャンネル"
+    }
+    option message: string {
+      description "文言（\{user\} \{server\} \{count\} が使えます）"
+      min_length 1
+      max_length 1000
+    }
+    if not guard_admin() {
+      stop
+    }
+    if not guard_module(welcome_module_enabled(), "歓迎メッセージ", "WELCOME_MODULE_ENABLED") {
+      stop
+    }
+    if message exists {
+      let stripped = replace(message, "\{user\}", "")
+      stripped = replace(stripped, "\{server\}", "")
+      stripped = replace(stripped, "\{count\}", "")
+      if stripped contains "\{" or stripped contains "\}" {
+        reply_error("使える置換は \{user\} \{server\} \{count\} だけです。")
+        stop
+      }
+    }
+    let channel_id = guild_store.welcome_channel_id
+    if channel exists {
+      channel_id = channel.id
+    }
+    if enabled and channel_id == "" {
+      reply_error("歓迎メッセージのチャンネルを指定してください。")
+      stop
+    }
+    guild_store.welcome_enabled = enabled
+    if channel exists {
+      guild_store.welcome_channel_id = channel.id
+    }
+    if message exists {
+      guild_store.welcome_message = message
+    }
+    if enabled {
+      reply_notice("👋 歓迎メッセージ", "有効にしました。", "#57F287")
+      stop
+    }
+    reply_notice("👋 歓迎メッセージ", "無効にしました。", "#57F287")
+  }
+
+  # ⚙️ 活動集計設定
+  command activity {
+    description "活動集計と週次レポートを設定します"
+    permission manage_guild
+    option enabled: boolean {
+      description "活動集計を有効にするか"
+      required
+    }
+    option weekly_report: boolean {
+      description "月曜に週次レポートを出すか"
+    }
+    option report_time: string {
+      description "週次レポートの時刻 HH:MM"
+      max_length 5
+    }
+    if not guard_admin() {
+      stop
+    }
+    if not guard_module(activity_module_enabled(), "活動集計", "ACTIVITY_MODULE_ENABLED") {
+      stop
+    }
+    if report_time exists and trim(report_time) != "" and not is_valid_clock(report_time) {
+      reply_error("時刻は HH:MM 形式で指定してください。")
+      stop
+    }
+    let weekly_enabled = guild_store.weekly_report_enabled
+    if weekly_report exists {
+      weekly_enabled = weekly_report
+    }
+    if weekly_enabled and not enabled {
+      reply_error("週次レポートには活動集計の有効化が必要です。")
+      stop
+    }
+    if weekly_enabled and guild_store.notification_channel_id == "" {
+      reply_error("先に `/sabanpu setup` で通知先を設定してください。")
+      stop
+    }
+    guild_store.activity_enabled = enabled
+    if weekly_report exists {
+      guild_store.weekly_report_enabled = weekly_report
+    }
+    if report_time exists and trim(report_time) != "" {
+      guild_store.weekly_report_time = trim(report_time)
+    }
+    let body = "無効にしました。"
+    if enabled {
+      body = "有効にしました。本文は保存せず、件数だけを集計します。"
+    }
+    if guild_store.weekly_report_enabled {
+      body += "\n週次レポートは月曜 {guild_store.weekly_report_time} です。"
+    }
+    reply_notice("📈 活動集計", body, "#57F287")
+  }
+
+  # 📌 活動レポート
+  command report {
+    description "活動レポートを表示します"
+    permission manage_guild
+    option days: integer {
+      description "集計日数"
+      choices {
+        choice "7日" 7
+        choice "14日" 14
+        choice "30日" 30
+      }
+    }
+    if not guard_admin() {
+      stop
+    }
+    if not guard_module(activity_module_enabled(), "活動集計", "ACTIVITY_MODULE_ENABLED") {
+      stop
+    }
+    if not guild_store.activity_enabled {
+      reply_error("活動集計が無効です。`/sabanpu activity` で有効化してください。")
+      stop
+    }
+    let length = 7
+    if days exists {
+      length = days
+    }
+    let current = activity_report(0, length)
+    let previous = activity_report(length, length)
+    reply ephemeral {
+      embed {
+        title "📈 {guild.name} の活動レポート"
+        description clip(report_body(current, previous), 3500)
+        color "#409CFF"
+        footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+      }
+    }
+  }
+
+  # 📌 プライバシー
+  command privacy {
+    description "保存する情報を説明します"
+    reply ephemeral {
+      embed {
+        title "🔒 保存する情報"
+        description "メッセージ本文は保存しません。\n\n**bump / up**\nサーバーごとの成功時刻と次回可能時刻だけを保存します。実行した人の個人別回数やランキングは作りません。\n\n**活動集計（管理者が有効化した場合のみ）**\n日ごとのメッセージ件数、発言した人の数、よく使われたチャンネル、時間帯、VC 合計時間を集計します。個人に紐づく日別集計は62日で整理します。\n\n**削除**\n`/sabanpu forget-me` で、自分の日別活動集計を削除できます。"
+        color "#409CFF"
+        footer "🐟 鯖ばんぷ.ᐟ.ᐟ（さばんぷ）"
+      }
+    }
+  }
+
+  # 📌 自分の集計削除
+  command forget-me {
+    description "自分の活動集計を削除します"
+    let users = guild_store.activity_users
+    let deleted = 0
+    for date_key in keys(users) {
+      let day_users = dict_get(users, date_key, {})
+      if dict_has(day_users, author.id) {
+        dict_remove(day_users, author.id)
+        dict_set(users, date_key, day_users)
+        deleted += 1
+      }
+    }
+    guild_store.activity_users = users
+    reply_notice("🔒 削除しました", "あなたの日別活動集計を {deleted} 件削除しました。", "#57F287")
+  }
+}
