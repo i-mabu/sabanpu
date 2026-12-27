@@ -175,6 +175,10 @@ counts are not stored.
 
 - systemd: `deploy/sabanpu.service`
 - pm2: `deploy/ecosystem.config.cjs`
+- Docker: a `Dockerfile` (python:3.12-slim-bookworm, multi-stage, non-root)
+  and [compose.example.yaml](compose.example.yaml) are provided. Secrets are
+  passed via `env_file` (never baked into the image), `data/` is
+  bind-mounted to keep the SQLite database, and no ports are published
 
 Run only one instance either way. Sharing the same database and
 notifications across multiple instances is not supported.

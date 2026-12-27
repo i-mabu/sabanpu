@@ -156,6 +156,10 @@ Bot ID は、開発者モードを有効にした Discord で対象 Bot を右�
 
 - systemd: `deploy/sabanpu.service`
 - pm2: `deploy/ecosystem.config.cjs`
+- Docker: `Dockerfile`（python:3.12-slim-bookworm、マルチステージ、非 root 実行）と
+  [compose.example.yaml](compose.example.yaml) を用意しています。秘密値は
+  イメージへ焼かず `env_file` で渡し、`data/` をバインドマウントして
+  SQLite データベースを保持します。ポート公開はありません
 
 どちらも1インスタンスだけを動かしてください。複数インスタンスで同じ DB と通知を共有する構成には対応していません。
 

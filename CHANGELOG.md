@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Docker 対応を追加: `Dockerfile`（python:3.12-slim-bookworm を digest 固定、マルチステージ、非 root 実行、依存は `requirements.lock.txt` 制約で固定、秘密値はイメージへ焼かない）、`.dockerignore`、汎用形の `compose.example.yaml`（`env_file`＋`data/` バインドマウント、ポート公開なし、メモリ上限 256MB、ログ 10MB×3）
+
 - リマインダー表示を改善: いつから bump / up 可能か（相対時刻）と、次回のお知らせまでの目安（最大回数付き）または最後のお知らせであることを添えるようにした。通知の間隔・上限・メンション方針は変更していない。バージョンを 0.1.1 へ。あわせて、Python 3.13以降でdiscord.pyが要求する `audioop-lts` が依存ロックに無くCIの3.13/3.14が失敗していた問題を、ロックへ追加して修正した
 
 - 依存関係の不安定化を防ぐ機構をそろえた（直接依存を `discord.py==2.7.1` へ固定、`requirements.lock.txt` で推移的依存を固定、ロック一致検査とCI依存監査 `pip-audit`、Dependabotのminor/patchグループ化・major分離、更新・戻し手順の文書化）。本番反映は含まない

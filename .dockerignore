@@ -1,0 +1,18 @@
+# 🔐 秘密値・データ・生成物をビルドコンテキストへ入れない
+.git
+.venv
+__pycache__
+*.pyc
+data
+.env
+.env.*
+!.env.example
+*.log
+docs
+deploy
+scripts
+tests
+assets
+.github
+build
+*.egg-info

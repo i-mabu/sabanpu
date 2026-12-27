@@ -1,0 +1,27 @@
+# 📦 sabanpu の compose 例（汎用形。実運用ではパス・UID を環境に合わせる）
+# 🔐 秘密値はここへ書かない。env_file の先にだけ置く
+# 💡 ポート公開はしない（Discord への外向き接続のみ）
+services:
+  sabanpu:
+    build: .
+    image: sabanpu:0.1.1
+    container_name: sabanpu
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    stop_grace_period: 30s
+    environment:
+      TZ: Asia/Tokyo
+      PYTHONUNBUFFERED: "1"
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
