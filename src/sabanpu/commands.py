@@ -28,6 +28,7 @@ from .embeds import (
     COLOR_ERROR,
     COLOR_READY,
     build_embed,
+    channel_label,
     help_embed,
     privacy_embed,
     report_embed,
@@ -969,8 +970,10 @@ def register_commands(
         top_channel_name = None
         if current.top_channel_id:
             channel = guild.get_channel(current.top_channel_id)
-            top_channel_name = (
-                channel.mention if channel else f"<#{current.top_channel_id}>"
+            top_channel_name = channel_label(
+                guild.id,
+                current.top_channel_id,
+                getattr(channel, "name", None),
             )
         await interaction.response.send_message(
             embed=report_embed(

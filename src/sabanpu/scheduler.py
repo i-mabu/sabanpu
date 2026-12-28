@@ -13,7 +13,12 @@ import discord
 
 from .context import BotContext, present_services
 from .domain import get_timezone, is_quiet_time, parse_clock
-from .embeds import reminder_embed, report_embed, topic_embed
+from .embeds import (
+    channel_label,
+    reminder_embed,
+    report_embed,
+    topic_embed,
+)
 from .logger import logger
 from .topics import choose_topic
 
@@ -251,7 +256,28 @@ async def process_weekly_reports(
         )
         top_channel_name = None
         if current_report.top_channel_id:
-            top_channel_name = f"<#{current_report.top_channel_id}>"
+            top_channel = (
+                guild.get_channel(current_report.top_channel_id)
+                if guild
+                else None
+            )
+            # 🔒 通知先は全員が見られる場合があるため、非公開
+            # チャンネル（@everyone が見られない）の名前は出さない
+            everyone = guild.default_role if guild else None
+            is_private = (
+                top_channel is not None
+                and everyone is not None
+                and not top_channel.permissions_for(everyone).view_channel
+            )
+            top_channel_name = (
+                "非公開チャンネル"
+                if is_private or top_channel is None
+                else channel_label(
+                    settings.guild_id,
+                    current_report.top_channel_id,
+                    getattr(top_channel, "name", None),
+                )
+            )
         try:
             await channel.send(
                 embed=report_embed(

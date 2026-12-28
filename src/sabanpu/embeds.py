@@ -46,6 +46,15 @@ def build_embed(
     return embed
 
 
+# 💬 チャンネル表示（平文名＋URLリンク）
+def channel_label(guild_id: int, channel_id: int, name: str | None) -> str:
+    """
+    📌 メンションは見られない人に名前が伝わらないため平文名で出す
+    """
+    label = f"#{name}" if name else "チャンネル"
+    return f"[{label}](https://discord.com/channels/{guild_id}/{channel_id})"
+
+
 # 📌 ヘルプ
 def help_embed() -> discord.Embed:
     """
