@@ -177,4 +177,4 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 
 ## ライセンス
 
-[MIT License](LICENSE) です。脆弱性の報告は [SECURITY.ja.md](SECURITY.ja.md)、プライバシーは [docs/privacy.ja.md](docs/privacy.ja.md)、利用規約は [docs/terms.ja.md](docs/terms.ja.md) を参照してください。
+[MIT License](LICENSE) です。脆弱性の報告は [SECURITY.md](SECURITY.md)、プライバシーは [docs/privacy.md](docs/privacy.md)、利用規約は [docs/terms.md](docs/terms.md) を参照してください。

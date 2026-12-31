@@ -197,6 +197,6 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 
 ## License
 
-[MIT License](LICENSE). See [SECURITY.md](SECURITY.md) for vulnerability
+[MIT License](LICENSE). See [SECURITY.en.md](SECURITY.en.md) for vulnerability
 reporting, [docs/privacy.md](docs/privacy.md) for the privacy policy,
 and [docs/terms.md](docs/terms.md) for the terms of use.
